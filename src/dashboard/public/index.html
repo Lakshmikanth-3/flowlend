@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowLend — AI Agent Lending Protocol</title>
+  <meta name="description" content="FlowLend: Revenue-backed micro-lending for AI agents. Tether WDK Hackathon 2026." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0a0b0f;
+      --bg2:       #111318;
+      --bg3:       #181c24;
+      --border:    #242838;
+      --border2:   #2e3448;
+      --text:      #e8eaf0;
+      --muted:     #6b7280;
+      --green:     #22c55e;
+      --green-d:   #16a34a;
+      --red:       #ef4444;
+      --yellow:    #eab308;
+      --blue:      #3b82f6;
+      --purple:    #a855f7;
+      --cyan:      #06b6d4;
+      --tether:    #26a17b;
+      --tether-d:  #1a7558;
+      --glow:      0 0 24px rgba(38,161,123,0.15);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #0d1117 0%, #111827 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--tether), #1a7558);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: var(--glow);
+    }
+    .logo-sub { font-size: 0.7rem; color: var(--muted); font-weight: 400; letter-spacing: 0.5px; }
+    .header-right { display: flex; align-items: center; gap: 1rem; }
+    .badge {
+      padding: 4px 12px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5px;
+    }
+    .badge-demo { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+    .badge-tether { background: rgba(38,161,123,0.15); color: var(--tether); border: 1px solid rgba(38,161,123,0.3); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem 1.4rem;
+      transition: border-color 0.2s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--tether), var(--cyan));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+    .stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 0.4rem; }
+    .stat-green { color: var(--green); }
+    .stat-yellow { color: var(--yellow); }
+    .stat-blue { color: var(--blue); }
+    .stat-purple { color: var(--purple); }
+    .stat-tether { color: var(--tether); }
+
+    /* ── AGENTS GRID ── */
+    .section-title {
+      font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 0.75rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .agents-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 1100px) { .agents-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 700px)  { .agents-grid { grid-template-columns: 1fr 1fr; } }
+    .agent-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      transition: all 0.2s;
+      cursor: default;
+    }
+    .agent-card:hover { border-color: var(--tether); background: var(--bg3); }
+    .agent-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .agent-name { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .agent-role { font-size: 0.68rem; color: var(--muted); line-height: 1.3; }
+    .agent-status {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.65rem; font-weight: 600;
+      background: rgba(34,197,94,0.15); color: var(--green);
+      border: 1px solid rgba(34,197,94,0.3);
+    }
+    .agent-status.busy {
+      background: rgba(234,179,8,0.15); color: var(--yellow);
+      border-color: rgba(234,179,8,0.3);
+    }
+
+    /* ── TWO COLUMNS ── */
+    .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 0.85rem; font-weight: 700; }
+    .card-body { padding: 1rem 1.25rem; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th {
+      text-align: left; padding: 0.6rem 0.75rem;
+      color: var(--muted); font-weight: 600; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.65rem 0.75rem; border-bottom: 1px solid rgba(36,40,56,0.5); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 0.68rem; font-weight: 600;
+    }
+    .pill-active  { background: rgba(59,130,246,0.15); color: var(--blue);   border: 1px solid rgba(59,130,246,0.3); }
+    .pill-repaid  { background: rgba(34,197,94,0.15);  color: var(--green);  border: 1px solid rgba(34,197,94,0.3); }
+    .pill-defaulted { background: rgba(239,68,68,0.15); color: var(--red);   border: 1px solid rgba(239,68,68,0.3); }
+    .pill-pending { background: rgba(234,179,8,0.15);  color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+
+    /* ── EVENTS FEED ── */
+    .events-list { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
+    .events-list::-webkit-scrollbar { width: 4px; }
+    .events-list::-webkit-scrollbar-track { background: transparent; }
+    .events-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    .event-item {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.75rem;
+      display: flex; gap: 0.6rem; align-items: flex-start;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+    .event-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .event-type { font-weight: 700; font-size: 0.68rem; letter-spacing: 0.3px; margin-bottom: 2px; }
+    .event-detail { color: var(--muted); font-size: 0.7rem; }
+    .event-time { color: var(--muted); font-size: 0.65rem; margin-left: auto; flex-shrink: 0; }
+
+    /* ── DEMO BUTTONS ── */
+    .demo-section { margin-bottom: 1.5rem; }
+    .demo-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0.6rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; border: none;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--tether), var(--tether-d));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(38,161,123,0.3);
+    }
+    .btn-primary:hover { box-shadow: 0 4px 20px rgba(38,161,123,0.5); transform: translateY(-1px); }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239,68,68,0.3);
+    }
+    .btn-danger:hover { box-shadow: 0 4px 20px rgba(239,68,68,0.5); transform: translateY(-1px); }
+    .btn-purple {
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124,58,237,0.3);
+    }
+    .btn-purple:hover { box-shadow: 0 4px 20px rgba(124,58,237,0.5); transform: translateY(-1px); }
+    .btn-ghost {
+      background: var(--bg3);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--border2); background: var(--bg2); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* ── ZK PROOF PANEL ── */
+    .zk-panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .zk-result {
+      margin-top: 1rem;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      max-height: 200px;
+      overflow-y: auto;
+      display: none;
+    }
+    .zk-result.visible { display: block; animation: slideIn 0.3s ease; }
+
+    /* ── TOAST ── */
+    .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; }
+    .toast {
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.82rem; font-weight: 500;
+      max-width: 360px;
+      animation: toastIn 0.3s ease;
+      backdrop-filter: blur(12px);
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+    .toast-success { background: rgba(34,197,94,0.2); border: 1px solid rgba(34,197,94,0.4); color: var(--green); }
+    .toast-error   { background: rgba(239,68,68,0.2);  border: 1px solid rgba(239,68,68,0.4);  color: var(--red); }
+    .toast-info    { background: rgba(59,130,246,0.2);  border: 1px solid rgba(59,130,246,0.4);  color: var(--blue); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
+    .empty-state p { font-size: 0.8rem; }
+
+    /* ── SCORE BADGE ── */
+    .score-chip {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .score-high    { background: rgba(34,197,94,0.12);  color: var(--green); }
+    .score-medium  { background: rgba(234,179,8,0.12);  color: var(--yellow); }
+    .score-low     { background: rgba(239,68,68,0.12);  color: var(--red); }
+    .score-black   { background: rgba(239,68,68,0.08);  color: var(--red); opacity: 0.7; }
+
+    /* ── RISK BAND ── */
+    .risk { font-size: 0.68rem; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+    .risk-vl  { background: rgba(6,182,212,0.15); color: var(--cyan); }
+    .risk-l   { background: rgba(34,197,94,0.15); color: var(--green); }
+    .risk-m   { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .risk-h   { background: rgba(239,68,68,0.15); color: var(--red); }
+    .risk-bl  { background: rgba(239,68,68,0.08); color: var(--red); opacity: 0.6; }
+
+    .tx-link { color: var(--tether); text-decoration: none; }
+    .tx-link:hover { text-decoration: underline; }
+
+    .refresh-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 0.9rem; padding: 4px;
+      transition: color 0.2s, transform 0.3s;
+    }
+    .refresh-btn:hover { color: var(--text); }
+    .refresh-btn.spinning { animation: spin 0.6s linear; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    footer strong { color: var(--tether); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div>FlowLend</div>
+      <div class="logo-sub">REVENUE-BACKED AGENT LENDING</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge badge-tether">Tether WDK</span>
+    <span class="badge badge-demo" id="modeBadge">DEMO MODE</span>
+    <span class="dot" id="statusDot" title="Connected"></span>
+  </div>
+</header>
+
+<!-- Toast container -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- Main -->
+<div class="container">
+
+  <!-- Stats Row -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+      <div class="stat-label">Pool Address</div>
+      <div class="stat-value mono stat-tether" id="statPoolAddr" style="font-size:0.75rem;word-break:break-all;">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Loans Issued</div>
+      <div class="stat-value stat-blue" id="statIssued">0</div>
+      <div class="stat-sub">total lifetime</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Loans Repaid</div>
+      <div class="stat-value stat-green" id="statRepaid">0</div>
+      <div class="stat-sub">on time + late</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Defaults</div>
+      <div class="stat-value stat-yellow" id="statDefaulted">0</div>
+      <div class="stat-sub">blacklisted agents</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Fee Earned</div>
+      <div class="stat-value stat-tether" id="statFee">0.00</div>
+      <div class="stat-sub">USD₮ total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Risk Reserve</div>
+      <div class="stat-value stat-purple" id="statReserve">0.00</div>
+      <div class="stat-sub">USD₮ safety fund</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">In Aave v3</div>
+      <div class="stat-value stat-cyan" id="statAave" style="color:var(--cyan)">0.00</div>
+      <div class="stat-sub">USD₮ earning yield</div>
+    </div>
+  </div>
+
+  <!-- Agents -->
+  <div class="section-title">⚙ AUTONOMOUS AGENTS</div>
+  <div class="agents-grid" id="agentsGrid">
+    <div class="agent-card">
+      <div class="agent-icon">🧠</div>
+      <div class="agent-name">Lending Agent</div>
+      <div class="agent-role">Pool wallet · orchestrates loan lifecycle</div>
+      <div class="agent-status" id="agentLending">READY</div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">⚖️</div>
+      <div class="agent-name">Credit Oracle</div>
+      <div class="agent-role">On-chain DID · ONNX ML scoring</div>
+      <div class="agent-status" id="agentOracle">IDLE</div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">🤝</div>
+      <div class="agent-name">LLM Negotiator</div>
+      <div class="agent-role">Claude · risk reasoning · terms</div>
+      <div class="agent-status" id="agentNego">IDLE</div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">👁️</div>
+      <div class="agent-name">Revenue Watcher</div>
+      <div class="agent-role">ERC-20 events · auto repayment</div>
+      <div class="agent-status" id="agentWatcher">IDLE</div>
+    </div>
+    <div class="agent-card">
+      <div class="agent-icon">📈</div>
+      <div class="agent-name">Yield Optimizer</div>
+      <div class="agent-role">Idle capital → Aave v3 supply</div>
+      <div class="agent-status" id="agentYield">IDLE</div>
+    </div>
+  </div>
+
+  <!-- Demo Controls -->
+  <div class="demo-section">
+    <div class="section-title">🎬 DEMO CONTROLS</div>
+    <div class="demo-buttons">
+      <button class="btn btn-primary" id="btnHappy" onclick="runHappyPath()">
+        ✅ Happy Path — DataBot-7 borrows &amp; repays
+      </button>
+      <button class="btn btn-danger" id="btnDefault" onclick="runDefaultPath()">
+        ⚠️ Default Path — loan expires, agent blacklisted
+      </button>
+      <button class="btn btn-purple" id="btnZK" onclick="runZKProof()">
+        🔐 ZK Credit Proof — verify without revealing score
+      </button>
+      <button class="btn btn-ghost" onclick="refreshLoans()">
+        🔄 Refresh Loans
+      </button>
+    </div>
+  </div>
+
+  <!-- ZK Panel -->
+  <div class="zk-panel" id="zkPanel" style="display:none">
+    <div class="section-title">🔐 ZK CREDIT PROOF RESULT</div>
+    <pre class="zk-result visible" id="zkResult"></pre>
+  </div>
+
+  <!-- Main Content: Loans + Events -->
+  <div class="two-col">
+    <!-- Loans Table -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Loan Ledger</span>
+        <button class="refresh-btn" onclick="refreshLoans()" id="refreshBtn" title="Refresh">↻</button>
+      </div>
+      <div class="table-wrap">
+        <table id="loansTable">
+          <thead>
+            <tr>
+              <th>Loan ID</th>
+              <th>Agent DID</th>
+              <th>Amount</th>
+              <th>Fee</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>TX</th>
+            </tr>
+          </thead>
+          <tbody id="loansTbody">
+            <tr><td colspan="7">
+              <div class="empty-state">
+                <div class="empty-icon">💼</div>
+                <p>No loans yet. Run a demo to start!</p>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Events Feed -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⚡ Live Event Feed</span>
+        <span id="eventCount" class="badge badge-demo" style="font-size:0.65rem">0 events</span>
+      </div>
+      <div class="events-list" id="eventsFeed">
+        <div class="empty-state">
+          <div class="empty-icon">📡</div>
+          <p>Listening for events...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Built for <strong>Tether Hackathon Galáctica: WDK Edition 1 — March 2026</strong> &nbsp;·&nbsp;
+  FlowLend — Revenue-backed micro-lending for AI agents &nbsp;·&nbsp;
+  Apache 2.0
+</footer>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────────────
+let eventCount = 0;
+let eventSource = null;
+let loans = [];
+let agentDirty = {}; // to flash agent cards
+
+// ── SSE Connection ──────────────────────────────────────────────────────────
+function connectSSE() {
+  if (eventSource) eventSource.close();
+  eventSource = new EventSource('/api/events');
+
+  eventSource.onopen = () => {
+    document.getElementById('statusDot').style.background = 'var(--green)';
+  };
+
+  eventSource.onmessage = (e) => {
+    try {
+      const event = JSON.parse(e.data);
+      handleEvent(event);
+    } catch {}
+  };
+
+  eventSource.onerror = () => {
+    document.getElementById('statusDot').style.background = 'var(--red)';
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+// ── Event Handling ──────────────────────────────────────────────────────────
+const EVENT_META = {
+  LOAN_REQUEST:        { icon: '📥', label: 'Loan Request',        color: '#3b82f6', agent: 'agentLending' },
+  SCORE_CALCULATED:    { icon: '⚖️', label: 'Score Calculated',     color: '#a855f7', agent: 'agentOracle' },
+  TERMS_PROPOSED:      { icon: '🤝', label: 'Terms Proposed',       color: '#06b6d4', agent: 'agentNego' },
+  LOAN_DISBURSED:      { icon: '💸', label: 'Loan Disbursed',       color: '#22c55e', agent: 'agentLending' },
+  REPAYMENT_DETECTED:  { icon: '👁️', label: 'Revenue Detected',     color: '#eab308', agent: 'agentWatcher' },
+  LOAN_REPAID:         { icon: '✅', label: 'Loan Repaid',           color: '#22c55e', agent: 'agentWatcher' },
+  DEFAULT_TRIGGERED:   { icon: '⚠️', label: 'Default Triggered',    color: '#ef4444', agent: 'agentWatcher' },
+  YIELD_DEPLOYED:      { icon: '📈', label: 'Yield Deployed',        color: '#a855f7', agent: 'agentYield' },
+  YIELD_WITHDRAWN:     { icon: '📤', label: 'Yield Withdrawn',       color: '#06b6d4', agent: 'agentYield' },
+};
+
+function handleEvent(event) {
+  eventCount++;
+  document.getElementById('eventCount').textContent = eventCount + ' events';
+
+  const meta = EVENT_META[event.type] || { icon: '📌', label: event.type, color: '#6b7280' };
+
+  // Flash agent card
+  if (meta.agent) {
+    const el = document.getElementById(meta.agent);
+    if (el) {
+      el.textContent = 'ACTIVE';
+      el.style.background = 'rgba(234,179,8,0.15)';
+      el.style.color = '#eab308';
+      el.style.borderColor = 'rgba(234,179,8,0.3)';
+      clearTimeout(agentDirty[meta.agent]);
+      agentDirty[meta.agent] = setTimeout(() => {
+        el.textContent = 'READY';
+        el.style.background = '';
+        el.style.color = '';
+        el.style.borderColor = '';
+      }, 3000);
+    }
+  }
+
+  addEventToFeed(meta, event);
+
+  // Refresh loans on key events
+  if (['LOAN_DISBURSED','LOAN_REPAID','DEFAULT_TRIGGERED'].includes(event.type)) {
+    refreshLoans();
+    refreshStats();
+  }
+  if (['SCORE_CALCULATED'].includes(event.type)) {
+    refreshStats();
+  }
+}
+
+function addEventToFeed(meta, event) {
+  const feed = document.getElementById('eventsFeed');
+
+  // Remove empty state
+  const empty = feed.querySelector('.empty-state');
+  if (empty) empty.remove();
+
+  const time = new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false });
+
+  // Build detail string
+  let detail = '';
+  const d = event.data;
+  if (event.type === 'LOAN_REQUEST') {
+    detail = `${d.agentDid ? String(d.agentDid).slice(-18) : ''} — ${d.amountUsdt || d.amount || '?'} USDT`;
+  } else if (event.type === 'SCORE_CALCULATED') {
+    detail = `Score ${d.score}/850 · ${d.riskBand}`;
+  } else if (event.type === 'TERMS_PROPOSED') {
+    detail = d.terms ? `${d.terms.feePercent}% fee · ${d.terms.totalRepayment} USDT due` : '';
+  } else if (event.type === 'LOAN_DISBURSED') {
+    detail = `${d.amount} ${d.token || 'USDT'} · TX: ${d.txHash ? String(d.txHash).slice(0,14) : ''}...`;
+  } else if (event.type === 'LOAN_REPAID') {
+    detail = `${d.isLate ? 'LATE' : 'on time'} · TX: ${d.txHash ? String(d.txHash).slice(0,14) : ''}...`;
+  } else if (event.type === 'DEFAULT_TRIGGERED') {
+    detail = `Agent blacklisted · lost ${d.principalLost ? Number(d.principalLost).toFixed(2) : 0} USDT`;
+  } else if (event.type === 'YIELD_DEPLOYED') {
+    detail = `${Number(d.amount || 0).toFixed(2)} USDT → ${d.protocol || 'Aave v3'}`;
+  } else if (event.type === 'YIELD_WITHDRAWN') {
+    detail = `${Number(d.amount || 0).toFixed(2)} USDT ← ${d.protocol || 'Aave v3'}`;
+  } else {
+    detail = JSON.stringify(d).slice(0, 60);
+  }
+
+  const el = document.createElement('div');
+  el.className = 'event-item';
+  el.innerHTML = `
+    <span class="event-icon">${meta.icon}</span>
+    <div style="flex:1;min-width:0">
+      <div class="event-type" style="color:${meta.color}">${meta.label}</div>
+      <div class="event-detail">${detail}</div>
+    </div>
+    <span class="event-time">${time}</span>
+  `;
+
+  feed.insertBefore(el, feed.firstChild);
+
+  // Keep last 50
+  while (feed.children.length > 50) feed.removeChild(feed.lastChild);
+}
+
+// ── Loan Table ──────────────────────────────────────────────────────────────
+async function refreshLoans() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  try {
+    const res = await fetch('/api/loans');
+    loans = await res.json();
+    renderLoans();
+  } catch {}
+  btn.classList.remove('spinning');
+}
+
+function renderLoans() {
+  const tbody = document.getElementById('loansTbody');
+  if (!loans || loans.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7">
+      <div class="empty-state">
+        <div class="empty-icon">💼</div>
+        <p>No loans yet. Run a demo to start!</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  // Sort newest first
+  const sorted = [...loans].sort((a, b) => b.issuedAt - a.issuedAt);
+
+  tbody.innerHTML = sorted.map(loan => {
+    const statusClass = {
+      ACTIVE: 'pill-active', REPAID: 'pill-repaid',
+      DEFAULTED: 'pill-defaulted', PENDING: 'pill-pending'
+    }[loan.status] || 'pill-pending';
+
+    const statusDot = { ACTIVE: '●', REPAID: '●', DEFAULTED: '⚠', PENDING: '●' }[loan.status] || '●';
+    const shortDid = loan.agentDid ? loan.agentDid.slice(-16) : '—';
+    const shortLoan = loan.loanId ? loan.loanId.slice(-10) : '—';
+    const txShort = loan.disburseTxHash ? loan.disburseTxHash.slice(0, 12) + '...' : '—';
+
+    return `
+      <tr>
+        <td class="mono" style="color:var(--muted)">${shortLoan}</td>
+        <td class="mono" style="font-size:0.68rem;color:var(--muted)" title="${loan.agentDid}">${shortDid}</td>
+        <td><span style="font-weight:700;color:var(--tether)">${Number(loan.principal).toFixed(2)}</span> <span style="color:var(--muted);font-size:0.7rem">${loan.token}</span></td>
+        <td style="color:var(--yellow)">${Number(loan.feeAmount).toFixed(2)}</td>
+        <td>—</td>
+        <td><span class="status-pill ${statusClass}">${statusDot} ${loan.status}</span></td>
+        <td class="mono" style="color:var(--muted);font-size:0.68rem">${txShort}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ── Stats ───────────────────────────────────────────────────────────────────
+async function refreshStats() {
+  try {
+    const res = await fetch('/api/pool');
+    const data = await res.json();
+    if (data.address) {
+      const addr = data.address;
+      document.getElementById('statPoolAddr').textContent = addr.slice(0, 8) + '...' + addr.slice(-6);
+      document.getElementById('statPoolAddr').title = addr;
+    }
+    if (data.stats) {
+      const s = data.stats;
+      document.getElementById('statIssued').textContent    = s.loansIssued    || 0;
+      document.getElementById('statRepaid').textContent    = s.loansRepaid    || 0;
+      document.getElementById('statDefaulted').textContent = s.loansDefaulted || 0;
+      document.getElementById('statFee').textContent       = Number(s.totalFeeEarned    || 0).toFixed(2);
+      document.getElementById('statReserve').textContent   = Number(s.riskReserveBalance || 0).toFixed(2);
+      document.getElementById('statAave').textContent      = Number(s.deployedToAave    || 0).toFixed(2);
+    }
+  } catch {}
+}
+
+// ── Demo Actions ────────────────────────────────────────────────────────────
+async function runHappyPath() {
+  const btn = document.getElementById('btnHappy');
+  btn.disabled = true;
+  btn.textContent = '⏳ Running...';
+  showToast('Starting happy path — DataBot-7 requesting loan...', 'info');
+  try {
+    const res = await fetch('/api/demo/happy-path', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    if (data.error) {
+      showToast('Error: ' + data.error, 'error');
+    } else if (data.approved) {
+      showToast(`✅ Loan approved! ${data.loan.principal} USDT @ ${data.terms.feePercent}% fee. Auto-repay in ~${Math.round(parseInt(localStorage.getItem('repayDelay') || '30'))}s`, 'success');
+    } else {
+      showToast('Loan rejected: ' + data.reason, 'error');
+    }
+    await refreshLoans();
+  } catch (err) {
+    showToast('Request failed: ' + err.message, 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '✅ Happy Path — DataBot-7 borrows & repays';
+}
+
+async function runDefaultPath() {
+  const btn = document.getElementById('btnDefault');
+  btn.disabled = true;
+  btn.textContent = '⏳ Issuing loan...';
+  showToast('Starting default path — BadBot-3 will miss deadline (~90s)...', 'info');
+  try {
+    const res = await fetch('/api/demo/default-path', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deadlineHours: 0.025 }) });
+    const data = await res.json();
+    if (data.error) {
+      showToast('Error: ' + data.error, 'error');
+    } else if (data.approved) {
+      showToast(`⚠️ Loan issued. BadBot-3 has ${data.deadlineInSeconds}s to repay. Watching for default...`, 'error');
+    } else {
+      showToast('Loan rejected: ' + data.reason, 'error');
+    }
+    await refreshLoans();
+  } catch (err) {
+    showToast('Request failed: ' + err.message, 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '⚠️ Default Path — loan expires, agent blacklisted';
+}
+
+async function runZKProof() {
+  const btn = document.getElementById('btnZK');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating proof...';
+  showToast('Generating ZK credit proof (score=741, threshold=600)...', 'info');
+  try {
+    const res = await fetch('/api/demo/zk-proof', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ creditScore: 741, threshold: 600 })
+    });
+    const data = await res.json();
+    if (data.error) {
+      showToast('ZK error: ' + data.error, 'error');
+    } else {
+      const panel = document.getElementById('zkPanel');
+      const result = document.getElementById('zkResult');
+      panel.style.display = 'block';
+      result.textContent = JSON.stringify({
+        creditScore: data.creditScore + '/850 (PRIVATE — not revealed)',
+        threshold: data.threshold + ' (PUBLIC — required minimum)',
+        isValid: data.proof.isValid,
+        verified: data.verified,
+        publicSignals: data.proof.publicSignals,
+        proof_type: 'Groth16 (bn128)',
+        pi_a: data.proof.proof.pi_a ? data.proof.proof.pi_a.map(v => String(v).slice(0,20)+'...') : [],
+        generatedAt: new Date(data.proof.generatedAt).toISOString(),
+      }, null, 2);
+      showToast(data.verified
+        ? '✅ ZK proof valid! Score ≥ 600 proven without revealing 741'
+        : '❌ ZK proof invalid', data.verified ? 'success' : 'error');
+    }
+  } catch (err) {
+    showToast('ZK failed: ' + err.message, 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '🔐 ZK Credit Proof — verify without revealing score';
+}
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 6000);
+}
+
+// ── Init ────────────────────────────────────────────────────────────────────
+connectSSE();
+refreshLoans();
+refreshStats();
+
+// Poll stats every 15s
+setInterval(refreshStats, 15000);
+setInterval(refreshLoans, 30000);
+
+// Check mode
+fetch('/api/pool').then(r => r.json()).then(d => {
+  if (d.address) {
+    const badge = document.getElementById('modeBadge');
+    if (d.address && !d.address.startsWith('0x000') && !d.address.startsWith('0xFlow')) {
+      badge.textContent = 'LIVE MODE';
+      badge.style.background = 'rgba(34,197,94,0.15)';
+      badge.style.color = '#22c55e';
+      badge.style.borderColor = 'rgba(34,197,94,0.3)';
+    }
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>
