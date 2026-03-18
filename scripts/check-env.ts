@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import Anthropic from "@anthropic-ai/sdk";
+import Groq from "groq-sdk";
 import * as fs from "fs";
 import * as path from "path";
 import dotenv from "dotenv";
@@ -41,19 +41,19 @@ async function check() {
     console.log('Contract OK. Total events logged:', count.toString());
   } catch(e: any) { console.error('Contract FAIL:', e.message); }
 
-  console.log('\n--- Step 3: Anthropic API ---');
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY missing");
+  console.log('\n--- Step 3: Groq API ---');
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("GROQ_API_KEY missing");
 
-  const client = new Anthropic({ apiKey });
+  const client = new Groq({ apiKey });
   try {
-    const msg = await client.messages.create({
-      model: 'claude-3-5-sonnet-20240620',
+    const msg = await client.chat.completions.create({
+      model: 'llama-3.3-70b-versatile',
       max_tokens: 20,
       messages: [{ role: 'user', content: 'Reply: API_OK' }]
     });
-    console.log('Claude API:', msg.content[0].text);
-  } catch(e: any) { console.error('Claude FAIL:', e.message); }
+    console.log('Groq API:', msg.choices[0].message.content);
+  } catch(e: any) { console.error('Groq FAIL:', e.message); }
 
   console.log('\n--- Step 4: Files ---');
   const files = [

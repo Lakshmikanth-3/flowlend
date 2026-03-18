@@ -287,7 +287,7 @@
       "token": "USDT",
       "issuedAt": 1773823974778,
       "dueBy": 1773827574778,
-      "status": "ACTIVE",
+      "status": "PENDING",
       "disburseTxHash": "0xbc30f7948430a276ff620ce999523176dc6abe93115516ec2f0e1d20eb8f6f4b"
     },
     "LOAN-1773824002419-225776": {
@@ -328,6 +328,97 @@
       "dueBy": 1773829922648,
       "status": "ACTIVE",
       "disburseTxHash": "0x730d2cabfcf2376fd7b3e58f4455e2e86d18b46398ce9fc5f084e62c41167321"
+    },
+    "LOAN-1773827927694-7E380B": {
+      "loanId": "LOAN-1773827927694-7E380B",
+      "agentDid": "did:key:TestBot-003",
+      "borrowerWallet": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773827927694,
+      "dueBy": 1773831527694,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x535e9d785c6aece26c1071d76bf02e8ff8b53890153ab040b2f319e5f2112294"
+    },
+    "LOAN-1773828216359-3C0B30": {
+      "loanId": "LOAN-1773828216359-3C0B30",
+      "agentDid": "did:key:DataBot7-1773828207513",
+      "borrowerWallet": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773828216359,
+      "dueBy": 1773831816359,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x93f1168bc348bd14bcd0b84ef5aeeafbbe3d638b824301ee7347438fc148cd70"
+    },
+    "LOAN-1773828697035-FC5813": {
+      "loanId": "LOAN-1773828697035-FC5813",
+      "agentDid": "did:key:TestBot-003",
+      "borrowerWallet": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773828697035,
+      "dueBy": 1773832297035,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x107729a1aeeea769f7675f343f3cdf1c2024d79f5bed2e299ba7bff53a661ae5"
+    },
+    "LOAN-1773830245124-0FF14B": {
+      "loanId": "LOAN-1773830245124-0FF14B",
+      "agentDid": "did:key:TestBot-003",
+      "borrowerWallet": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773830245124,
+      "dueBy": 1773833845124,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x9e09e662f10b71d3a8878702b9f94da04b2bb692ff99ffb378a2296feef699d5"
+    },
+    "LOAN-1773830415749-998FDD": {
+      "loanId": "LOAN-1773830415749-998FDD",
+      "agentDid": "did:key:BadBot3-1773830412693",
+      "borrowerWallet": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773830415749,
+      "dueBy": 1773830775749,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x98e3619672e681e084bbec5db1d3c74544604cd5dc911cba73d242070c6cb9b2"
+    },
+    "LOAN-1773846887697-EF45B6": {
+      "loanId": "LOAN-1773846887697-EF45B6",
+      "agentDid": "did:key:TestBot-1773846883932",
+      "borrowerWallet": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773846887697,
+      "dueBy": 1773850487697,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x06186bf475e6c5701fb2ed2992dabdebd2b010d40c344b73831a70a0696ec60f"
+    },
+    "LOAN-1773848043357-4050BB": {
+      "loanId": "LOAN-1773848043357-4050BB",
+      "agentDid": "did:key:BadBot3-1773848040330",
+      "borrowerWallet": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9",
+      "principal": 0.000001,
+      "feeAmount": 0,
+      "totalRepayment": 0.000001,
+      "token": "USDT",
+      "issuedAt": 1773848043357,
+      "dueBy": 1773848403357,
+      "status": "ACTIVE",
+      "disburseTxHash": "0x4884628c8b8c3a11c42abef5f1edb43cc86afed87cbe99572798d8bc84ce58a2"
     }
   },
   "creditHistory": {
@@ -583,6 +674,61 @@
       "walletAgeDays": 1,
       "avgLoanSize": 0.000001,
       "consecutiveRepayments": 0
+    },
+    "did:key:TestBot-003": {
+      "agentDid": "did:key:TestBot-003",
+      "loansTaken": 3,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.000001,
+      "consecutiveRepayments": 0
+    },
+    "did:key:DataBot7-1773828207513": {
+      "agentDid": "did:key:DataBot7-1773828207513",
+      "loansTaken": 1,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.000001,
+      "consecutiveRepayments": 0
+    },
+    "did:key:BadBot3-1773830412693": {
+      "agentDid": "did:key:BadBot3-1773830412693",
+      "loansTaken": 1,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.000001,
+      "consecutiveRepayments": 0
+    },
+    "did:key:TestBot-1773846883932": {
+      "agentDid": "did:key:TestBot-1773846883932",
+      "loansTaken": 1,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.000001,
+      "consecutiveRepayments": 0
+    },
+    "did:key:BadBot3-1773848040330": {
+      "agentDid": "did:key:BadBot3-1773848040330",
+      "loansTaken": 1,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.000001,
+      "consecutiveRepayments": 0
     }
   },
   "mnemonics": {
@@ -756,6 +902,30 @@
     },
     "did:key:TestBot-1773826319": {
       "mnemonic": "f1d4bd4a30e034d83039e8fb4bf16645:815cef6fd1e006eef130ebe3d75e067a:fe89eb0f1f10c76e92523807cbab32831e66dca89fed70fdd8e95cf3952d777aea4fb3254e55be4b8e9d736199d9402e8e0c2b1b204b717a44150256b0e56826754e972c9242611a5bd6b6321aa188",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:DataBot7-1773828207513": {
+      "mnemonic": "b29ea989387148ca188f084398647452:8cc7d5752afb93d5228aa22c2f360f04:9f2611f5f82c01a36ae98c9b9f2ba7a4ca9555469121bec3abfa14b863358aaf99581f365d6ef393687d5be5c89431929a1611a495077608abb41d8df13e5ac0e96d15e071cd13839dd68ae1e9e183",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:BadBot3-1773830412693": {
+      "mnemonic": "2946c6c47e5d1eeed0fb0d173c9355e5:840a5f2588a9af8257ea5ef63c178b03:c9a72762a7e11a05543ef3d623ffadf71e4863fa9330e3cc854aeabdb1fc2cb1b88856b0ddc23eca167877587a17f701deff6e99acaa5feb537dc45a66682805dcea8249f5d0bc7dfce21c9dd40e61",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:TestBot-1773846883932": {
+      "mnemonic": "83c84c53e1c576dbaad99d2953aae0e7:40ee9074da3e6f154fe33104500dd75a:efff267e4c4b9da90498711e1fc44711ab4a3d6c697f99e985178ebbac9ccbdfe0ea190001b7c388c6b4c9f47d21c75efd7020e4b7542cfbd31e0cbed3a1167149e05e76b988bb4ddda4559d91630b",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:BadBot3-1773847510385": {
+      "mnemonic": "3cfc9f07b70d8b9cf9abcea709dd5b63:e7b01945486254e1a73ff7d481a36db0:36352d122977b212b7b1f21aaafb9106c144722e61a6167ebdd9cbd9721af33f2ad08245b984759c213fa19ac2251728d99069214383150f3c2300ab09a123b906b3e7547a6d742d6a15675f5b1ad3",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:BadBot3-1773847933897": {
+      "mnemonic": "a4283fa343402e0d49a9952d4a97bbfb:28f6c9a89e2ff83a0079fb5f62b9b7ea:cb547b8671e1726c03bab515551aaa743fcd747a6cc849ac32c6b6575778443fd8a9bb774fc7e1c51e0b8219ef8470a0b6857356ff5fc0b2867e9a3f6f5d4a7b2eca4bf6656c28a5923addd0f66d11",
+      "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
+    },
+    "did:key:BadBot3-1773848040330": {
+      "mnemonic": "9c50938ded03c311ce65bf60cc1b2775:932b2b8b77a3cf894a567361918d8665:ac408727c37ad1ec2a1e8463120498c29df08f93250b745c265a1b21715340d6bb84a09e0ef3fd7689e293bdd410203a27179ae3e8ce176e560266ed33989e7408f612e891ecac5271ae034ca154b9",
       "walletAddr": "0x46BBE2bd0A66D8E1E6741ec9BaD14AA232820FF9"
     }
   }

@@ -145,5 +145,39 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
     }
   });
 
+  /**
+   * Seed Credit History Endpoint
+   * For testing: manually inject credit history to boost agent score
+   */
+  app.post("/api/seed-history", async (req, res) => {
+    try {
+      const { agentDid, loansTaken, loansRepaid, loansLate, loansDefaulted, taskSuccessRate, walletAgeDays, avgLoanSize, consecutiveRepayments } = req.body;
+      
+      if (!agentDid) {
+        return res.status(400).json({ error: "agentDid is required" });
+      }
+
+      const history = {
+        agentDid,
+        loansTaken: loansTaken || 0,
+        loansRepaid: loansRepaid || 0,
+        loansLate: loansLate || 0,
+        loansDefaulted: loansDefaulted || 0,
+        taskSuccessRate: taskSuccessRate || 0.5,
+        walletAgeDays: walletAgeDays || 30,
+        avgLoanSize: avgLoanSize || 0,
+        consecutiveRepayments: consecutiveRepayments || 0,
+      };
+
+      cache.upsertCreditHistory(history);
+      
+      console.log(`[Dashboard] Seeded credit history for ${agentDid}:`, history);
+      res.json({ success: true, message: `Credit history seeded for ${agentDid}`, history });
+    } catch (error: any) {
+      console.error("[Dashboard] Seed history error:", error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   return app;
 }
