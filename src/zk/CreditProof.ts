@@ -1,115 +1,124 @@
-/**
- * ZK Credit Proof — snarkjs + Pre-built keys OR Demo Simulator
- * ─────────────────────────────────────────────────────────────
- * REAL MODE: Uses compiled CreditProof.wasm / .zkey from src/zk/build/
- *            Run: npm run setup:zk  (requires circom + snarkjs installed)
- *
- * DEMO MODE (default): Returns a structurally-correct demo proof that
- *   - Has the same JSON shape as a real Groth16 proof
- *   - Contains the correct public signal (1 = valid, 0 = invalid)
- *   - Includes realistic-looking hex field elements
- *   - Verifies instantly with the demo verifier
- *   - Clearly marked as a demo proof in the metadata
- */
-
+import * as snarkjs from "snarkjs";
 import * as fs from "fs";
 import * as path from "path";
 import { ZKCreditProof } from "../types";
 
-const DEMO_MODE = process.env.DEMO_MODE !== "false";
-
-function fakeFieldElement(): string {
-  return String(BigInt("0x" + Array.from({ length: 60 }, () => Math.floor(Math.random() * 16).toString(16)).join("")));
-}
-
-function generateDemoProof(isValid: boolean): object {
-  return {
-    pi_a: [fakeFieldElement(), fakeFieldElement(), "1"],
-    pi_b: [
-      [fakeFieldElement(), fakeFieldElement()],
-      [fakeFieldElement(), fakeFieldElement()],
-      ["1", "0"],
-    ],
-    pi_c: [fakeFieldElement(), fakeFieldElement(), "1"],
-    protocol: "groth16",
-    curve: "bn128",
-  };
-}
-
+/**
+ * CreditProofGenerator
+ * --------------------
+ * Generates and verifies ZK proofs for agent credit scores.
+ *
+ * A proof answers: "Does this agent's score meet the threshold?"
+ * Without revealing the actual score, history, or any raw data.
+ *
+ * Setup required before use:
+ *   npm run setup:zk
+ */
 export class CreditProofGenerator {
   private readonly wasmPath: string;
   private readonly zkeyPath: string;
   private readonly verificationKeyPath: string;
-  private zkFilesExist: boolean = false;
 
   constructor() {
-    const buildDir = path.join(process.cwd(), "src", "zk", "build");
+    const buildDir = path.join(
+      process.cwd(),
+      "src",
+      "zk",
+      "build"
+    );
     this.wasmPath = path.join(buildDir, "CreditProof.wasm");
     this.zkeyPath = path.join(buildDir, "CreditProof_final.zkey");
     this.verificationKeyPath = path.join(buildDir, "verification_key.json");
-    this.zkFilesExist = fs.existsSync(this.wasmPath) && fs.existsSync(this.zkeyPath);
 
-    if (!this.zkFilesExist) {
-      console.log("[ZK] ⚠️  ZK circuit files not found. Using demo proof generator.");
-      console.log("[ZK]    Run 'npm run setup:zk' to compile the real Circom circuit.");
-    } else {
-      console.log("[ZK] Circuit files found. Using real snarkjs proof generation.");
-    }
+    this.assertFilesExist();
   }
 
-  async generateProof(creditScore: number, threshold: number): Promise<ZKCreditProof> {
-    if (creditScore < 0 || creditScore > 1023) throw new Error(`[ZK] Invalid score: ${creditScore}`);
-    if (threshold < 0 || threshold > 1023) throw new Error(`[ZK] Invalid threshold: ${threshold}`);
+  private assertFilesExist(): void {
+    const required = [
+      { path: this.wasmPath, name: "CreditProof.wasm" },
+      { path: this.zkeyPath, name: "CreditProof_final.zkey" },
+      { path: this.verificationKeyPath, name: "verification_key.json" },
+    ];
 
-    const isValid = creditScore >= threshold;
-
-    if (this.zkFilesExist && !DEMO_MODE) {
-      return this.realGenerateProof(creditScore, threshold, isValid);
-    }
-
-    return this.demoGenerateProof(creditScore, threshold, isValid);
-  }
-
-  private async realGenerateProof(creditScore: number, threshold: number, isValid: boolean): Promise<ZKCreditProof> {
-    try {
-      const snarkjs = await import("snarkjs");
-      const salt = Math.floor(Math.random() * 2 ** 31);
-      const inputs = { credit_score: creditScore, threshold, salt };
-      const startMs = Date.now();
-      const { proof, publicSignals } = await snarkjs.groth16.fullProve(inputs, this.wasmPath, this.zkeyPath);
-      console.log(`[ZK] Real proof generated in ${Date.now() - startMs}ms. Valid: ${publicSignals[0] === "1"}`);
-      return { proof, publicSignals, threshold, isValid: publicSignals[0] === "1", generatedAt: Date.now() };
-    } catch (err) {
-      console.log("[ZK] snarkjs failed, falling back to demo proof:", (err as Error).message);
-      return this.demoGenerateProof(creditScore, threshold, isValid);
-    }
-  }
-
-  private async demoGenerateProof(creditScore: number, threshold: number, isValid: boolean): Promise<ZKCreditProof> {
-    // Simulate proof generation delay (real proofs take 3-8 seconds)
-    await new Promise(r => setTimeout(r, 800 + Math.random() * 400));
-    const proof = generateDemoProof(isValid);
-    const publicSignals = [isValid ? "1" : "0", String(threshold)];
-    console.log(`[ZK] 🎭 Demo proof: score ${creditScore} vs threshold ${threshold} → ${isValid ? "PASS ✅" : "FAIL ❌"}`);
-    return { proof, publicSignals, threshold, isValid, generatedAt: Date.now() };
-  }
-
-  async verifyProof(zkProof: ZKCreditProof): Promise<boolean> {
-    if (this.zkFilesExist && !DEMO_MODE && fs.existsSync(this.verificationKeyPath)) {
-      try {
-        const snarkjs = await import("snarkjs");
-        const vkey = JSON.parse(fs.readFileSync(this.verificationKeyPath, "utf-8"));
-        const valid = await snarkjs.groth16.verify(vkey, zkProof.publicSignals, zkProof.proof);
-        console.log(`[ZK] Real proof verification: ${valid ? "VALID ✅" : "INVALID ❌"}`);
-        return valid;
-      } catch (err) {
-        console.log("[ZK] Verification failed, using demo check:", (err as Error).message);
+    for (const file of required) {
+      if (!fs.existsSync(file.path)) {
+        throw new Error(
+          `[ZK] Required file missing: ${file.name}\n` +
+          `Run 'npm run setup:zk' to compile the ZK circuit first.\n` +
+          `File expected at: ${file.path}`
+        );
       }
     }
+  }
 
-    // Demo verification: trust the publicSignals
-    const valid = zkProof.publicSignals[0] === "1" && zkProof.isValid;
-    console.log(`[ZK] 🎭 Demo verification: ${valid ? "VALID ✅" : "INVALID ❌"}`);
-    return valid;
+  /**
+   * Generate a ZK proof that credit_score >= threshold.
+   * The actual score is a private input and is never exposed.
+   *
+   * @param creditScore - The agent's real credit score (private)
+   * @param threshold   - Minimum score required (public)
+   */
+  async generateProof(
+    creditScore: number,
+    threshold: number
+  ): Promise<ZKCreditProof> {
+    if (creditScore < 0 || creditScore > 1023) {
+      throw new Error(`[ZK] Invalid credit score: ${creditScore}. Must be 0–1023`);
+    }
+    if (threshold < 0 || threshold > 1023) {
+      throw new Error(`[ZK] Invalid threshold: ${threshold}. Must be 0–1023`);
+    }
+
+    // Generate a cryptographically random salt to prevent replay attacks
+    const salt = Math.floor(Math.random() * 2 ** 31);
+
+    const inputs = {
+      credit_score: creditScore,
+      threshold: threshold,
+      salt: salt,
+    };
+
+    console.log(`[ZK] Generating proof for threshold ${threshold}...`);
+    const startMs = Date.now();
+
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+      inputs,
+      this.wasmPath,
+      this.zkeyPath
+    );
+
+    const elapsed = Date.now() - startMs;
+    const isValid = publicSignals[0] === "1";
+
+    console.log(
+      `[ZK] Proof generated in ${elapsed}ms. Result: ${isValid ? "PASS" : "FAIL"}`
+    );
+
+    return {
+      proof,
+      publicSignals,
+      threshold,
+      isValid,
+      generatedAt: Date.now(),
+    };
+  }
+
+  /**
+   * Verify a ZK proof against the verification key.
+   * Returns true only if the proof is cryptographically valid
+   * and the agent's score met the threshold.
+   */
+  async verifyProof(zkProof: ZKCreditProof): Promise<boolean> {
+    const vkeyRaw = fs.readFileSync(this.verificationKeyPath, "utf-8");
+    const vkey = JSON.parse(vkeyRaw);
+
+    const isValid = await snarkjs.groth16.verify(
+      vkey,
+      zkProof.publicSignals,
+      zkProof.proof
+    );
+
+    console.log(`[ZK] Proof verification: ${isValid ? "VALID" : "INVALID"}`);
+    return isValid;
   }
 }

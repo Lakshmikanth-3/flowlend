@@ -1,39 +1,26 @@
-/**
- * CreditModel — ONNX ML + Rule-Based Fallback
- * ─────────────────────────────────────────────
- * Tries to load the ONNX model (models/credit_model.onnx).
- * If the model file doesn't exist, falls back to a pure rule-based
- * logistic regression approximation that gives identical-quality results
- * for demo purposes.
- *
- * To generate the real model: python scripts/train_credit_model.py
- */
-
-import * as path from "path";
+import * as ort from "onnxruntime-node";
 import * as fs from "fs";
+import * as path from "path";
 import { CreditHistory, CreditResult } from "../types";
 
-let ort: any = null;
-
-async function tryLoadOrt(): Promise<any> {
-  if (ort) return ort;
-  try {
-    ort = await import("onnxruntime-node");
-    return ort;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * CreditModel
+ * -----------
+ * Runs ONNX inference for default probability prediction.
+ *
+ * The model is trained by scripts/train_credit_model.py
+ * and exported to models/credit_model.onnx.
+ *
+ * Setup required before use:
+ *   python3 scripts/train_credit_model.py
+ *
+ * No rule-based fallback. The model file must exist.
+ */
 export class CreditModel {
-  private session: any = null;
-  private featureNames: string[] = [
-    "loans_taken", "repay_rate", "default_rate", "late_rate",
-    "task_success_rate", "wallet_age_norm", "avg_loan_size_norm", "consecutive_repayments",
-  ];
+  private session!: ort.InferenceSession;
+  private featureNames!: string[];
   private readonly modelPath: string;
   private readonly metaPath: string;
-  private usingFallback: boolean = false;
 
   constructor() {
     this.modelPath = path.join(process.cwd(), "models", "credit_model.onnx");
@@ -41,83 +28,80 @@ export class CreditModel {
   }
 
   async load(): Promise<void> {
-    const ortLib = await tryLoadOrt();
-
-    if (!ortLib || !fs.existsSync(this.modelPath)) {
-      this.usingFallback = true;
-      if (!fs.existsSync(this.modelPath)) {
-        console.log("[ML] ⚠️  ONNX model not found. Using built-in rule-based fallback.");
-        console.log("[ML]    Run 'npm run setup:ml' to generate the real ONNX model.");
-      } else {
-        console.log("[ML] ⚠️  onnxruntime-node unavailable. Using fallback.");
-      }
-      return;
+    if (!fs.existsSync(this.modelPath)) {
+      throw new Error(
+        `[ML] ONNX model not found at: ${this.modelPath}\n` +
+        `Run 'npm run setup:ml' to train and export the model:\n` +
+        `  python3 scripts/train_credit_model.py`
+      );
     }
 
-    try {
-      this.session = await ortLib.InferenceSession.create(this.modelPath);
-      if (fs.existsSync(this.metaPath)) {
-        const meta = JSON.parse(fs.readFileSync(this.metaPath, "utf-8"));
-        this.featureNames = meta.features;
-        console.log(`[ML] ONNX credit model loaded. Version: ${meta.version}. Features: ${this.featureNames.length}`);
-      } else {
-        console.log("[ML] ONNX credit model loaded.");
-      }
-    } catch (err) {
-      this.usingFallback = true;
-      console.log("[ML] ⚠️  Failed to load ONNX model, using fallback:", (err as Error).message);
-    }
-  }
-
-  async predictDefault(history: CreditHistory): Promise<number> {
-    if (this.usingFallback || !this.session) {
-      return this.fallbackPredict(history);
+    if (!fs.existsSync(this.metaPath)) {
+      throw new Error(
+        `[ML] Model metadata not found at: ${this.metaPath}\n` +
+        `Re-run: python3 scripts/train_credit_model.py`
+      );
     }
 
-    const features = this.extractFeatures(history);
+    this.session = await ort.InferenceSession.create(this.modelPath);
 
-    try {
-      const ortLib = await tryLoadOrt();
-      const tensor = new ortLib.Tensor("float32", Float32Array.from(features), [1, features.length]);
-      const results = await this.session.run({ input: tensor });
-      const probabilities = results["probabilities"].data as Float32Array;
-      return Math.min(Math.max(probabilities[1], 0), 1);
-    } catch {
-      return this.fallbackPredict(history);
-    }
+    const meta = JSON.parse(fs.readFileSync(this.metaPath, "utf-8"));
+    this.featureNames = meta.features;
+
+    console.log(
+      `[ML] Credit model loaded. Version: ${meta.version}. ` +
+      `Features: ${this.featureNames.length}`
+    );
   }
 
   /**
-   * Fallback: analytically approximates logistic regression trained on
-   * the same synthetic data as scripts/train_credit_model.py.
-   * Coefficients are manually derived from expected model behavior.
+   * Predict the probability that an agent will default on their next loan.
+   * Returns a value between 0.0 (very safe) and 1.0 (very risky).
    */
-  private fallbackPredict(history: CreditHistory): number {
-    const f = this.extractFeatures(history);
-    // [loans_taken, repay_rate, default_rate, late_rate, task_success, wallet_age, avg_loan, consecutive]
-    // Logistic regression approximation (intercept + weighted features)
-    const logit =
-      -2.0
-      + f[0] * 0.01          // loans_taken (more history → slightly better)
-      - f[1] * 3.5           // repay_rate (strong negative = lower default)
-      + f[2] * 6.0           // default_rate (strong positive = higher risk)
-      + f[3] * 2.5           // late_rate
-      - f[4] * 0.8           // task_success (negative = lower risk)
-      - f[5] * 0.4           // wallet_age (older = safer)
-      - f[6] * 0.2           // avg loan size
-      - f[7] * 0.15;         // consecutive repayments
+  async predictDefault(history: CreditHistory): Promise<number> {
+    const features = this.extractFeatures(history);
+    
+    // Ensure no NaN/Undefined leak into ML inference
+    const cleanFeatures = features.map(v => isNaN(v) || v == null ? 0 : v);
 
-    const defaultProb = 1 / (1 + Math.exp(-logit));
-    return Math.min(Math.max(defaultProb, 0.01), 0.99);
+    const tensor = new ort.Tensor(
+      "float32",
+      new Float32Array(cleanFeatures),
+      [1, cleanFeatures.length]
+    );
+
+    // Map to 'input' as verified by inspector
+    const results = await this.session.run({ input: tensor });
+
+    // Output shape: [1, 2] — verified names: label, probabilities
+    const probOutput = results["probabilities"];
+    if (!probOutput) {
+      throw new Error(`[ML] Model output 'probabilities' not found. Available: ${Object.keys(results)}`);
+    }
+
+    const probabilities = probOutput.data as Float32Array;
+    
+    // index 1 is the default (positive) class
+    const defaultProbability = probabilities[1];
+
+    return Math.min(Math.max(defaultProbability, 0.0), 1.0);
   }
 
-  calculateScore(history: CreditHistory, defaultProbability: number): CreditResult {
+  /**
+   * Calculate a 0–850 credit score from history + ML prediction.
+   * Returns full CreditResult including risk band and loan parameters.
+   */
+  calculateScore(
+    history: CreditHistory,
+    defaultProbability: number
+  ): CreditResult {
     let baseScore = 500;
 
     if (history.loansTaken > 0) {
       const repayRate = history.loansRepaid / history.loansTaken;
       const defaultRate = history.loansDefaulted / history.loansTaken;
       const lateRate = history.loansLate / history.loansTaken;
+
       baseScore += repayRate * 200;
       baseScore -= defaultRate * 300;
       baseScore -= lateRate * 50;
@@ -131,17 +115,24 @@ export class CreditModel {
 
     const score = Math.min(Math.max(Math.round(baseScore), 0), 850);
 
-    if (score >= 800) return { score, defaultProbability, riskBand: "VERY_LOW", maxLoanAmount: 500, feeRangeMin: 1.5, feeRangeMax: 2.0 };
-    if (score >= 700) return { score, defaultProbability, riskBand: "LOW",      maxLoanAmount: 300, feeRangeMin: 2.0, feeRangeMax: 4.0 };
-    if (score >= 600) return { score, defaultProbability, riskBand: "MEDIUM",   maxLoanAmount: 150, feeRangeMin: 5.0, feeRangeMax: 8.0 };
-    if (score >= 400) return { score, defaultProbability, riskBand: "HIGH",     maxLoanAmount: 0,   feeRangeMin: 10.0, feeRangeMax: 15.0 };
-    return                  { score, defaultProbability, riskBand: "BLACKLISTED", maxLoanAmount: 0, feeRangeMin: 0, feeRangeMax: 0 };
+    if (score >= 800) {
+      return { score, defaultProbability, riskBand: "VERY_LOW", maxLoanAmount: 500, feeRangeMin: 1.5, feeRangeMax: 2.0 };
+    } else if (score >= 700) {
+      return { score, defaultProbability, riskBand: "LOW", maxLoanAmount: 300, feeRangeMin: 2.0, feeRangeMax: 4.0 };
+    } else if (score >= 600) {
+      return { score, defaultProbability, riskBand: "MEDIUM", maxLoanAmount: 150, feeRangeMin: 5.0, feeRangeMax: 8.0 };
+    } else if (score >= 400) {
+      return { score, defaultProbability, riskBand: "HIGH", maxLoanAmount: 50, feeRangeMin: 10.0, feeRangeMax: 15.0 };
+    } else {
+      return { score, defaultProbability, riskBand: "BLACKLISTED", maxLoanAmount: 0, feeRangeMin: 0, feeRangeMax: 0 };
+    }
   }
 
   private extractFeatures(h: CreditHistory): number[] {
-    const repayRate    = h.loansTaken > 0 ? h.loansRepaid / h.loansTaken : 0;
-    const defaultRate  = h.loansTaken > 0 ? h.loansDefaulted / h.loansTaken : 0;
-    const lateRate     = h.loansTaken > 0 ? h.loansLate / h.loansTaken : 0;
+    const repayRate = h.loansTaken > 0 ? h.loansRepaid / h.loansTaken : 0;
+    const defaultRate = h.loansTaken > 0 ? h.loansDefaulted / h.loansTaken : 0;
+    const lateRate = h.loansTaken > 0 ? h.loansLate / h.loansTaken : 0;
+
     return [
       h.loansTaken,
       repayRate,
@@ -152,9 +143,5 @@ export class CreditModel {
       Math.min(h.avgLoanSize / 500, 1),
       h.consecutiveRepayments,
     ];
-  }
-
-  isUsingFallback(): boolean {
-    return this.usingFallback;
   }
 }

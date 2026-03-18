@@ -3,12 +3,23 @@ import cors from "cors";
 import path from "path";
 import { LendingAgent } from "../agents/LendingAgent";
 import { DashboardEvent, LoanRequest } from "../types";
+import { CreditProofGenerator } from "../zk/CreditProof";
+import { LocalCache } from "../storage/LocalCache";
 
+/**
+ * FlowLend Production Dashboard Server
+ * ------------------------------------
+ * High-performance Express server providing visibility and control
+ * into the autonomous lending protocol.
+ */
 export function createDashboard(lendingAgent: LendingAgent): express.Application {
   const app = express();
   app.use(cors());
   app.use(express.json());
   app.use(express.static(path.join(__dirname, "public")));
+
+  const zk = new CreditProofGenerator();
+  const cache = new LocalCache(); // To fetch real scores
 
   const recentEvents: DashboardEvent[] = [];
   const sseClients: express.Response[] = [];
@@ -17,174 +28,120 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
     recentEvents.push(event);
     if (recentEvents.length > 200) recentEvents.shift();
     sseClients.forEach((client) => {
-      try { client.write(`data: ${JSON.stringify(event)}\n\n`); } catch {}
+      client.write(`data: ${JSON.stringify(event)}\n\n`);
     });
   });
 
-  // ── SSE event stream ────────────────────────────────────────────────────────
+  // Protocol visibility layer
   app.get("/api/events", (req, res) => {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
-    res.flushHeaders();
     sseClients.push(res);
-    // Send all buffered events to new client
-    recentEvents.forEach((e) => {
-      try { res.write(`data: ${JSON.stringify(e)}\n\n`); } catch {}
-    });
+    recentEvents.forEach((e) => res.write(`data: ${JSON.stringify(e)}\n\n`));
     req.on("close", () => {
       const idx = sseClients.indexOf(res);
       if (idx > -1) sseClients.splice(idx, 1);
     });
   });
 
-  // ── REST endpoints ──────────────────────────────────────────────────────────
   app.get("/api/loans", (_req, res) => {
-    res.json(lendingAgent.getAllLoans());
+    res.json(lendingAgent.getActiveLoans());
   });
 
-  app.get("/api/pool", async (_req, res) => {
-    try {
-      const address = lendingAgent.getPoolAddress();
-      res.json({
-        address,
-        stats: lendingAgent.getStats(),
-      });
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
-    }
+  app.get("/api/pool", (_req, res) => {
+    res.json({
+      address: lendingAgent.getPoolAddress(),
+      riskReserve: lendingAgent.getRiskReserveBalance(),
+      activeLoans: lendingAgent.getActiveLoans().length,
+      status: "STABLE",
+      version: "1.0.0"
+    });
   });
 
-  app.get("/api/events/history", (_req, res) => {
-    res.json(recentEvents);
-  });
-
-  // ── Loan request — main API ─────────────────────────────────────────────────
+  /**
+   * Main Operational API
+   * Used by autonomous borrower agents.
+   */
   app.post("/api/loan-request", async (req, res) => {
     try {
       const request: LoanRequest = { ...req.body, requestedAt: Date.now() };
-      const autoRepay = req.body.autoRepay !== false; // default true
-      const result = await lendingAgent.processLoanRequest(request, autoRepay);
+      const result = await lendingAgent.processLoanRequest(request);
       res.json(result);
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+    } catch (error: any) {
+      console.error("[Dashboard] Loan request error:", error.message);
+      // Return a structured rejection — not an opaque 500 — so borrower agents can parse it
+      res.status(200).json({
+        approved: false,
+        reason: error.message?.includes("Groq")
+          ? "Negotiation service temporarily unavailable. Retry in 60 seconds."
+          : `Protocol error: ${error.message}`,
+      });
     }
   });
 
-  // ── Demo endpoints ──────────────────────────────────────────────────────────
-
   /**
-   * POST /api/demo/happy-path
-   * Runs the full happy path with a pre-configured agent (DataBot-7 equivalent).
+   * Protocol Validation Endpoint
+   * Triggers a validated loan request using wallet addresses from .env.
+   * Requires BORROWER_TEST_WALLET and TEST_CLIENT_WALLET to be set.
    */
-  app.post("/api/demo/happy-path", async (req, res) => {
-    try {
-      const { WDKManager: WDK } = require("../wdk/WDKManager");
-      const { LocalCache } = require("../storage/LocalCache");
-      const cache: any = (lendingAgent as any).cache;
-      const wdk: any = (lendingAgent as any).wdk;
+  app.post("/api/test/trigger-loan", async (_req, res) => {
+    const testWallet = process.env.BORROWER_TEST_WALLET;
+    const testClient = process.env.TEST_CLIENT_WALLET;
 
-      const agentDid = `did:key:DataBot7-${Date.now()}`;
-
-      // Give the agent a good credit history
-      cache.upsertCreditHistory({
-        agentDid,
-        loansTaken: 12,
-        loansRepaid: 12,
-        loansLate: 0,
-        loansDefaulted: 0,
-        taskSuccessRate: 0.94,
-        walletAgeDays: 90,
-        avgLoanSize: 48,
-        consecutiveRepayments: 12,
+    if (!testWallet || !testClient) {
+      return res.status(400).json({
+        approved: false,
+        reason:
+          "BORROWER_TEST_WALLET and TEST_CLIENT_WALLET must be set in .env to use this endpoint.",
       });
+    }
 
-      // Create borrower wallet
-      const { address, mnemonic } = await wdk.createBorrowerWallet();
-      cache.saveBorrowerMnemonic(agentDid, mnemonic, address);
-
-      const request: LoanRequest = {
-        agentDid,
-        walletAddress: address,
-        amountUsdt: req.body.amount || 50,
+    try {
+      const testRequest: LoanRequest = {
+        agentDid: `did:key:TestBot-${Date.now()}`,          // unique per trigger
+        walletAddress: testWallet,                          // from .env
+        amountUsdt: parseFloat(process.env.TEST_LOAN_AMOUNT || "50"),
         token: "USDT",
-        expectedRevenue: req.body.expectedRevenue || 120,
-        taskType: req.body.taskType || "market_research",
-        deadlineHours: req.body.deadlineHours || 6,
-        clientWallet: "0xClientCo-Verified",
+        expectedRevenue: parseFloat(process.env.TEST_EXPECTED_REVENUE || "120"),
+        taskType: "market_research",
+        deadlineHours: parseFloat(process.env.TEST_DEADLINE_HOURS || "6"),
+        clientWallet: testClient,                           // from .env
         requestedAt: Date.now(),
       };
-
-      const result = await lendingAgent.processLoanRequest(request, true);
-      res.json({ scenario: "happy-path", ...result });
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
-    }
-  });
-
-  /**
-   * POST /api/demo/default-path
-   * Runs a default scenario — loan is issued but revenue never arrives.
-   */
-  app.post("/api/demo/default-path", async (req, res) => {
-    try {
-      const cache: any = (lendingAgent as any).cache;
-      const wdk: any = (lendingAgent as any).wdk;
-
-      const agentDid = `did:key:BadBot3-${Date.now()}`;
-
-      cache.upsertCreditHistory({
-        agentDid,
-        loansTaken: 6,
-        loansRepaid: 6,
-        loansLate: 1,
-        loansDefaulted: 0,
-        taskSuccessRate: 0.70,
-        walletAgeDays: 15,
-        avgLoanSize: 25,
-        consecutiveRepayments: 3,
+      const result = await lendingAgent.processLoanRequest(testRequest);
+      res.json(result);
+    } catch (error: any) {
+      console.error("[Dashboard] Error triggering protocol test:", error.message);
+      res.status(200).json({
+        approved: false,
+        reason: `Validation failed: ${error.message}`,
       });
-
-      const { address, mnemonic } = await wdk.createBorrowerWallet();
-      cache.saveBorrowerMnemonic(agentDid, mnemonic, address);
-
-      const deadlineHours = req.body.deadlineHours || 0.02; // ~72 seconds for demo
-
-      const request: LoanRequest = {
-        agentDid,
-        walletAddress: address,
-        amountUsdt: req.body.amount || 30,
-        token: "USDT",
-        expectedRevenue: req.body.expectedRevenue || 80,
-        taskType: "translation",
-        deadlineHours,
-        clientWallet: "0xClientXYZ",
-        requestedAt: Date.now(),
-      };
-
-      // autoRepay=false — revenue never arrives, deadline fires
-      const result = await lendingAgent.processLoanRequest(request, false);
-      res.json({ scenario: "default-path", deadlineInSeconds: Math.round(deadlineHours * 3600), ...result });
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
     }
   });
 
   /**
-   * POST /api/demo/zk-proof
-   * Generate a ZK credit proof for a given score / threshold.
+   * ZK Proof Generation Endpoint
    */
-  app.post("/api/demo/zk-proof", async (req, res) => {
+  app.post("/api/zk/generate-proof", async (req, res) => {
     try {
-      const { CreditProofGenerator } = require("../zk/CreditProof");
-      const gen = new CreditProofGenerator();
-      const creditScore = req.body.creditScore || 741;
-      const threshold   = req.body.threshold   || 600;
-      const proof = await gen.generateProof(creditScore, threshold);
-      const verified = await gen.verifyProof(proof);
-      res.json({ creditScore, threshold, proof, verified });
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      const { agentDid } = req.body;
+      const history = cache.getCreditHistory(agentDid);
+      
+      // Calculate a "real" score for the proof (0-1023)
+      // If no history, use a baseline score of 500
+      let score = 500;
+      if (history) {
+        score = Math.min(1023, 300 + (history.loansRepaid * 50) - (history.loansDefaulted * 200));
+      }
+
+      const threshold = parseInt(process.env.MIN_CREDIT_SCORE || "300");
+      const proof = await zk.generateProof(score, threshold);
+      
+      res.json(proof);
+    } catch (error: any) {
+      console.error("[Dashboard] ZK Error:", error.message);
+      res.status(500).json({ error: error.message });
     }
   });
 

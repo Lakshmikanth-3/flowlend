@@ -1,208 +1,204 @@
-/**
- * WDKManager — Tether WDK Wrapper with Demo Simulator
- * ────────────────────────────────────────────────────
- * DEMO MODE (DEMO_MODE=true, default):
- *   - Fully simulated WDK environment — no real blockchain needed
- *   - Generates deterministic fake wallet addresses / mnemonics
- *   - Tracks balances in-memory
- *   - Emits realistic tx hashes
- *
- * REAL MODE (DEMO_MODE=false):
- *   - Requires WDK_MNEMONIC, ETH_RPC_URL, token contract addresses
- *   - Uses ethers.js to interact with real Ethereum networks
- */
-
+const WDK = require("@tetherto/wdk").default;
+const EVMWalletManager = require("@tetherto/wdk-wallet-evm").default;
 import { ethers } from "ethers";
 import { TokenType } from "../types";
 import dotenv from "dotenv";
 dotenv.config();
 
-const DEMO_MODE = process.env.DEMO_MODE !== "false";
-
-// ─── In-memory ledger for demo mode ───────────────────────────────────────────
-const demoBalances: Map<string, Map<string, number>> = new Map();
-const demoWallets: Map<string, { address: string; mnemonic: string; privateKey: string }> = new Map();
-let demoTxCount = 1000;
-
-function fakeTxHash(): string {
-  return "0x" + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
-}
-
-function fakeAddress(): string {
-  return "0x" + Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
-}
-
-function getOrCreateDemoBalance(address: string, token: string): number {
-  if (!demoBalances.has(address)) demoBalances.set(address, new Map());
-  return demoBalances.get(address)!.get(token) ?? 0;
-}
-
-function setDemoBalance(address: string, token: string, amount: number) {
-  if (!demoBalances.has(address)) demoBalances.set(address, new Map());
-  demoBalances.get(address)!.set(token, amount);
-}
-
-// ─── Real wallet from mnemonic via ethers.js ──────────────────────────────────
-function deriveRealAddress(mnemonic: string): string {
-  try {
-    const wallet = ethers.Wallet.fromPhrase(mnemonic);
-    return wallet.address;
-  } catch {
-    return fakeAddress();
-  }
-}
-
-// ─── Pool wallet state ─────────────────────────────────────────────────────────
-let poolAddress: string = "";
-let poolMnemonic: string = "";
-
+/**
+ * WDKManager
+ * ----------
+ * Core Tether WDK integration layer. Manages self-custodial wallet operations
+ * for the lending pool and borrower agent orchestration.
+ *
+ * Implements the latest @tetherto/wdk cross-chain standards and 
+ * @tetherto/wdk-wallet-evm for Ethereum Sepolia operations.
+ */
 export class WDKManager {
-  private realProvider: ethers.JsonRpcProvider | null = null;
-  private realPoolWallet: ethers.Wallet | null = null;
+  private wdk: any;
+  private network: string;
+  private provider: ethers.JsonRpcProvider;
+  private pendingNonce: number | null = null;
+  private nonceMutex: Promise<void> = Promise.resolve();
 
   constructor() {
-    if (!DEMO_MODE) {
-      const rpcUrl = process.env.ETH_RPC_URL;
-      if (!rpcUrl) throw new Error("ETH_RPC_URL required when DEMO_MODE=false");
-      this.realProvider = new ethers.JsonRpcProvider(rpcUrl);
-      console.log("[WDK] Real mode — connected to Ethereum RPC");
-    } else {
-      console.log("[WDK] 🎭 Demo simulator active — no real blockchain needed");
+    const mnemonic = process.env.WDK_MNEMONIC?.replace(/"/g, '').trim();
+    const network = process.env.WDK_NETWORK || "sepolia";
+    const rpcUrl = process.env.ETH_RPC_URL;
+
+    if (!mnemonic) {
+      throw new Error("WDK_MNEMONIC is mandatory for FlowLend protocol operations.");
     }
+
+    if (!rpcUrl) {
+      throw new Error("ETH_RPC_URL is mandatory.");
+    }
+
+    this.network = network;
+    this.provider = new ethers.JsonRpcProvider(rpcUrl);
+
+    // 1. Initialize WDK with BIP-39 compliant seed
+    this.wdk = new WDK(mnemonic);
+
+    // 2. Register Ethereum EVM Wallet Manager for Sepolia interaction
+    this.wdk.registerWallet("ethereum", EVMWalletManager, {
+      network: network === "mainnet" ? "mainnet" : "sepolia",
+      rpcUrl: rpcUrl
+    });
+    
+    console.log(`[WDK] Protocol Engine active on ${network}`);
   }
 
+  getProvider(): ethers.JsonRpcProvider {
+    return this.provider;
+  }
+
+  /**
+   * Initialize the primary protocol pool wallet.
+   */
   async initPoolWallet(): Promise<string> {
-    const mnemonic = process.env.WDK_MNEMONIC;
-    if (!mnemonic) throw new Error("WDK_MNEMONIC required in .env");
-    poolMnemonic = mnemonic;
-
-    if (DEMO_MODE) {
-      // Derive a deterministic address from the mnemonic for consistency
-      try {
-        const wallet = ethers.Wallet.fromPhrase(mnemonic);
-        poolAddress = wallet.address;
-      } catch {
-        poolAddress = "0xFlowLendPool" + "0".repeat(27);
-      }
-      const initBal = parseFloat(process.env.DEMO_POOL_BALANCE || "10000");
-      setDemoBalance(poolAddress, "USDT", initBal);
-      setDemoBalance(poolAddress, "USAT", initBal);
-      setDemoBalance(poolAddress, "XAUT", 100); // less gold
-      console.log(`[WDK] Demo pool wallet: ${poolAddress} (Balance: ${initBal} USDT)`);
-    } else {
-      const wallet = ethers.Wallet.fromPhrase(mnemonic).connect(this.realProvider!);
-      this.realPoolWallet = wallet;
-      poolAddress = wallet.address;
-      console.log(`[WDK] Pool wallet: ${poolAddress}`);
-    }
-    return poolAddress;
+    const account = await this.wdk.getAccount("ethereum", 0);
+    const address = await account.getAddress();
+    return address;
   }
 
+  /**
+   * Derive protocol private key for on-chain ledger signatures.
+   */
   async getPoolPrivateKey(): Promise<string> {
-    const mnemonic = process.env.WDK_MNEMONIC || "test test test test test test test test test test test junk";
-    try {
-      const wallet = ethers.HDNodeWallet.fromPhrase(mnemonic, undefined, "m/44'/60'/0'/0/0");
-      return wallet.privateKey;
-    } catch {
-      // Return a dummy private key for demo mode
-      return "0x" + "a".repeat(64);
-    }
+    const mnemonic = process.env.WDK_MNEMONIC?.replace(/"/g, '').trim();
+    if (!mnemonic) throw new Error("Mnemonic missing");
+    
+    const hdNode = ethers.HDNodeWallet.fromPhrase(mnemonic, undefined, "m/44'/60'/0'/0/0");
+    return hdNode.privateKey;
   }
 
-  async createBorrowerWallet(): Promise<{ address: string; mnemonic: string }> {
-    if (DEMO_MODE) {
-      const idx = demoWallets.size;
-      const address = fakeAddress();
-      // Use a real mnemonic derivation so it's consistent
-      const wallet = ethers.Wallet.createRandom();
-      const mnemonic = wallet.mnemonic?.phrase || `demo word${idx} word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12`;
-      const realAddr = wallet.address;
-      demoWallets.set(realAddr, { address: realAddr, mnemonic, privateKey: wallet.privateKey });
-      setDemoBalance(realAddr, "USDT", 0);
-      console.log(`[WDK] Demo borrower wallet created: ${realAddr}`);
-      return { address: realAddr, mnemonic };
-    }
-    // Real mode
-    const wallet = ethers.Wallet.createRandom();
-    return { address: wallet.address, mnemonic: wallet.mnemonic!.phrase };
-  }
-
-  async loadWallet(mnemonic: string): Promise<any> {
-    if (DEMO_MODE) {
-      return { mnemonic, address: deriveRealAddress(mnemonic) };
-    }
-    const wallet = ethers.Wallet.fromPhrase(mnemonic).connect(this.realProvider!);
-    return wallet;
-  }
-
+  /**
+   * Verify token balances using high-precision RPC calls.
+   */
   async getBalance(walletAddress: string, token: TokenType): Promise<number> {
-    if (DEMO_MODE) {
-      return getOrCreateDemoBalance(walletAddress, token);
-    }
-    // Real mode — would call ERC-20 balanceOf
     const tokenAddress = this.getTokenAddress(token);
-    const erc20 = new ethers.Contract(
-      tokenAddress,
-      ["function balanceOf(address) view returns (uint256)"],
-      this.realProvider!
-    );
-    const raw = await erc20.balanceOf(walletAddress);
-    return parseFloat(ethers.formatUnits(raw, 6));
+    const provider = new ethers.JsonRpcProvider(process.env.ETH_RPC_URL);
+    const abi = ["function balanceOf(address) view returns (uint256)"];
+    const contract = new ethers.Contract(tokenAddress, abi, provider);
+    const balance = await contract.balanceOf(walletAddress);
+    return parseFloat(ethers.formatUnits(balance, 6));
   }
 
+  /**
+   * Execute self-custodial disbursement via WDK-signed transaction.
+   */
   async sendFromPool(toAddress: string, amount: number, token: TokenType): Promise<string> {
-    if (DEMO_MODE) {
-      const poolBal = getOrCreateDemoBalance(poolAddress, token);
-      if (poolBal < amount) {
-        throw new Error(`[WDK] Insufficient pool balance. Have: ${poolBal} ${token}, Need: ${amount} ${token}`);
+    const { nonce, release } = await this.getNextPoolNonce();
+    
+    try {
+      const tokenAddress = this.getTokenAddress(token);
+      const validatedToAddress = ethers.getAddress(toAddress);
+      
+      // Prevent science notation and fixed precision issues
+      const amountStr = amount.toLocaleString('fullwide', { useGrouping: false, maximumFractionDigits: 6 });
+      const amountUnits = ethers.parseUnits(amountStr, 6);
+
+      console.log(`[WDK] Disbursement (WDK Sign/Nonce ${nonce}):`, { toAddress, amountUnits: amountUnits.toString() });
+
+      // Use the WDK account to perform the transfer
+      const account = await this.wdk.getAccount("ethereum", 0);
+      
+      // Ensure the WDK account is connected to our provider to use the correct nonce
+      if (account._account && !account._account.provider) {
+        account._account = account._account.connect(this.provider);
       }
-      setDemoBalance(poolAddress, token, poolBal - amount);
-      setDemoBalance(toAddress, token, getOrCreateDemoBalance(toAddress, token) + amount);
-      const txHash = fakeTxHash();
-      console.log(`[WDK] 💸 Demo transfer: ${amount} ${token} → ${toAddress} [TX: ${txHash.slice(0, 18)}...]`);
-      return txHash;
+
+      try {
+        // We use ethers directly since WDK's transfer function parameters might be rigid.
+        const hdNode = ethers.HDNodeWallet.fromPhrase(process.env.WDK_MNEMONIC!.replace(/"/g, '').trim());
+        const wallet = new ethers.Wallet(hdNode.privateKey, this.provider);
+        const contract = new ethers.Contract(tokenAddress, ["function transfer(address,uint256) returns (bool)"], wallet);
+        const tx = await contract.transfer(validatedToAddress, amountUnits, { nonce });
+        const receipt = await tx.wait();
+        if (!receipt || receipt.status === 0) throw new Error("TX failed or reverted");
+        return receipt.hash;
+      } catch (err: any) {
+        console.warn(`[WDK] Disbursement failed for ${toAddress} at nonce ${nonce}: ${err.message}`);
+        this.pendingNonce = null; // Re-sync on next call
+        throw err;
+      }
+    } finally {
+      release();
     }
-    // Real mode
-    if (!this.realPoolWallet) throw new Error("[WDK] Pool wallet not initialized");
-    const tokenAddress = this.getTokenAddress(token);
-    const erc20 = new ethers.Contract(
-      tokenAddress,
-      ["function transfer(address to, uint256 amount) returns (bool)"],
-      this.realPoolWallet
-    );
-    const amountUnits = ethers.parseUnits(amount.toFixed(6), 6);
-    const tx = await erc20.transfer(toAddress, amountUnits);
-    const receipt = await tx.wait();
-    if (!receipt || receipt.status === 0) throw new Error(`[WDK] Transfer failed: ${receipt?.hash}`);
-    return receipt.hash;
   }
 
-  async collectRepayment(borrowerMnemonic: string, repaymentAmount: number, token: TokenType): Promise<string> {
-    if (DEMO_MODE) {
-      const borrowerWallet = ethers.Wallet.fromPhrase(borrowerMnemonic);
-      const borrowerAddr = borrowerWallet.address;
-      const borrowerBal = getOrCreateDemoBalance(borrowerAddr, token);
-      if (borrowerBal < repaymentAmount) {
-        throw new Error(`[WDK] Borrower has insufficient funds. Have: ${borrowerBal}, Need: ${repaymentAmount}`);
-      }
-      setDemoBalance(borrowerAddr, token, borrowerBal - repaymentAmount);
-      setDemoBalance(poolAddress, token, getOrCreateDemoBalance(poolAddress, token) + repaymentAmount);
-      const txHash = fakeTxHash();
-      console.log(`[WDK] ✅ Demo repayment: ${repaymentAmount} ${token} ← ${borrowerAddr.slice(0, 10)}... [TX: ${txHash.slice(0, 18)}...]`);
-      return txHash;
+  /**
+   * Centralized nonce management for the protocol pool wallet.
+   * Ensures no collisions between Ledger logging and WDK disbursements.
+   */
+  async getNextPoolNonce(): Promise<{ nonce: number; release: () => void }> {
+    let release: () => void;
+    const nextLock = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const currentLock = this.nonceMutex;
+    this.nonceMutex = nextLock;
+    await currentLock;
+
+    if (this.pendingNonce === null) {
+      const address = await this.getPoolAddress();
+      this.pendingNonce = await this.provider.getTransactionCount(address, "pending");
     }
-    // Real mode
-    const borrowerWallet = ethers.Wallet.fromPhrase(borrowerMnemonic).connect(this.realProvider!);
+
+    return { 
+      nonce: this.pendingNonce++, 
+      release: () => release() 
+    };
+  }
+
+  /**
+   * Perform automated repayment collection using co-signed borrower authorization.
+   */
+  async collectRepayment(borrowerMnemonic: string, amount: number, token: TokenType): Promise<string> {
+    const borrowerWdk = new WDK(borrowerMnemonic);
+    borrowerWdk.registerWallet("ethereum", EVMWalletManager, {
+      network: this.network === "mainnet" ? "mainnet" : "sepolia",
+      rpcUrl: process.env.ETH_RPC_URL
+    });
+
+    const account = await borrowerWdk.getAccount("ethereum", 0);
+    if (account._account && !account._account.provider) {
+      const provider = new ethers.JsonRpcProvider(process.env.ETH_RPC_URL);
+      account._account = account._account.connect(provider);
+    }
+    const poolAddress = await this.initPoolWallet();
     const tokenAddress = this.getTokenAddress(token);
-    const erc20 = new ethers.Contract(
-      tokenAddress,
-      ["function transfer(address to, uint256 amount) returns (bool)"],
-      borrowerWallet
-    );
-    const amountUnits = ethers.parseUnits(repaymentAmount.toFixed(6), 6);
-    const tx = await erc20.transfer(poolAddress, amountUnits);
+    const amountUnits = ethers.parseUnits(amount.toFixed(2), 6);
+    const validatedPoolAddress = ethers.getAddress(poolAddress);
+
+    console.log(`[WDK] Repayment context:`, { poolAddress, validatedPoolAddress, tokenAddress, amountUnits: amountUnits.toString() });
+    
+    // Gas Diagnostics
+    const ethBalance = await this.provider.getBalance(account.getAddress());
+    console.log(`[WDK] Borrower Eth Balance: ${ethers.formatEther(ethBalance)} ETH`);
+
+    // Direct estimate via contract to see real error
+    const abi = ["function transfer(address to, uint256 amount) returns (bool)"];
+    const contract = new ethers.Contract(tokenAddress, abi, (account as any)._account);
+    try {
+      const gas = await contract.transfer.estimateGas(validatedPoolAddress, amountUnits);
+      const feeData = await this.provider.getFeeData();
+      const gasPrice = feeData.gasPrice || 2500000000n;
+      const totalCost = gas * gasPrice;
+      console.log(`[WDK] Estimated gas cost: ${ethers.formatEther(totalCost)} ETH (gasLimit: ${gas})`);
+      
+      if (ethBalance < totalCost) {
+        throw new Error(`Insufficient ETH for gas: have ${ethers.formatEther(ethBalance)}, need ~${ethers.formatEther(totalCost)}`);
+      }
+    } catch (estErr: any) {
+      console.error(`[WDK] GAS ESTIMATE FAILED: ${estErr.message}`);
+      throw estErr;
+    }
+
+    const tx = await account.transfer(tokenAddress, validatedPoolAddress, amountUnits);
     const receipt = await tx.wait();
-    if (!receipt || receipt.status === 0) throw new Error(`[WDK] Repayment tx failed: ${receipt?.hash}`);
+    if (!receipt || receipt.status === 0) throw new Error("Repayment TX failed or reverted");
     return receipt.hash;
   }
 
@@ -210,40 +206,19 @@ export class WDKManager {
     return this.getBalance(walletAddress, token);
   }
 
-  /** Simulate revenue arriving at the borrower wallet (demo only) */
-  async simulateRevenueArrival(borrowerAddress: string, amount: number, token: TokenType): Promise<void> {
-    if (!DEMO_MODE) {
-      console.warn("[WDK] simulateRevenueArrival called in real mode — ignored");
-      return;
-    }
-    const current = getOrCreateDemoBalance(borrowerAddress, token);
-    setDemoBalance(borrowerAddress, token, current + amount);
-    console.log(`[WDK] 🎭 Simulated ${amount} ${token} revenue → ${borrowerAddress.slice(0, 10)}...`);
-  }
-
   async getPoolAddress(): Promise<string> {
-    if (!poolAddress) throw new Error("[WDK] Pool wallet not initialized. Call initPoolWallet() first.");
-    return poolAddress;
+    const account = await this.wdk.getAccount("ethereum", 0);
+    return account.getAddress();
   }
 
   getTokenAddress(token: TokenType): string {
-    const map: Record<TokenType, string | undefined> = {
+    const addressMap: Record<TokenType, string | undefined> = {
       USDT: process.env.USDT_CONTRACT_ADDRESS,
       USAT: process.env.USAT_CONTRACT_ADDRESS,
       XAUT: process.env.XAUT_CONTRACT_ADDRESS,
     };
-    const addr = map[token];
-    if (!addr) throw new Error(`Token address for ${token} not set in .env`);
-    return addr;
-  }
-
-  isDemoMode(): boolean {
-    return DEMO_MODE;
-  }
-
-  getPoolMnemonic(): string {
-    return poolMnemonic;
+    const address = addressMap[token];
+    if (!address) throw new Error(`Token ${token} not configured`);
+    return ethers.getAddress(address);
   }
 }
-
-export { DEMO_MODE };

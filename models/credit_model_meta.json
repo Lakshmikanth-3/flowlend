@@ -1,0 +1,13 @@
+{
+  "features": [
+    "loans_taken",
+    "repay_rate",
+    "default_rate",
+    "late_rate",
+    "task_success_rate",
+    "wallet_age_norm",
+    "avg_loan_size_norm",
+    "consecutive_repayments"
+  ],
+  "version": "1.0.0"
+}

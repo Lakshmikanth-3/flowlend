@@ -1,0 +1,39 @@
+node_modules
+
+# ─── Environment & Secrets ───────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─── Build outputs ───────────────────────────────────────────────────
+dist/
+build/
+artifacts/
+cache/
+typechain/
+typechain-types/
+
+# ─── ZK artifacts ────────────────────────────────────────────────────
+src/zk/build/
+*.ptau
+*.zkey
+*.wasm
+
+# ─── ML model ────────────────────────────────────────────────────────
+models/*.onnx
+
+# ─── Runtime / temp data ─────────────────────────────────────────────
+data/flowlend_data.json
+data/real_agent_history.csv
+*.log
+deploy.log
+tokens.txt
+wallets.json
+extract.json
+
+# ─── OS / IDE ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules

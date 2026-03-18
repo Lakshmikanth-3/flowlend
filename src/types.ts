@@ -17,6 +17,7 @@ export interface LoanRequest {
   deadlineHours: number;
   clientWallet: string;
   requestedAt: number;
+  borrowerMnemonic?: string; // Optional: for autonomous collection enrollment
 }
 
 export interface CreditHistory {

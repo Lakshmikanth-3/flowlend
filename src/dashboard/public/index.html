@@ -73,7 +73,7 @@
       padding: 4px 12px; border-radius: 999px;
       font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5px;
     }
-    .badge-demo { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+    .badge-live { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
     .badge-tether { background: rgba(38,161,123,0.15); color: var(--tether); border: 1px solid rgba(38,161,123,0.3); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
@@ -154,10 +154,6 @@
       background: rgba(34,197,94,0.15); color: var(--green);
       border: 1px solid rgba(34,197,94,0.3);
     }
-    .agent-status.busy {
-      background: rgba(234,179,8,0.15); color: var(--yellow);
-      border-color: rgba(234,179,8,0.3);
-    }
 
     /* ── TWO COLUMNS ── */
     .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 1.5rem; margin-bottom: 1.5rem; }
@@ -222,9 +218,9 @@
     .event-detail { color: var(--muted); font-size: 0.7rem; }
     .event-time { color: var(--muted); font-size: 0.65rem; margin-left: auto; flex-shrink: 0; }
 
-    /* ── DEMO BUTTONS ── */
-    .demo-section { margin-bottom: 1.5rem; }
-    .demo-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    /* ── PROTOCOL CONTROLS ── */
+    .ops-section { margin-bottom: 1.5rem; }
+    .ops-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     .btn {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 0.6rem 1.25rem;
@@ -241,12 +237,6 @@
       box-shadow: 0 4px 14px rgba(38,161,123,0.3);
     }
     .btn-primary:hover { box-shadow: 0 4px 20px rgba(38,161,123,0.5); transform: translateY(-1px); }
-    .btn-danger {
-      background: linear-gradient(135deg, #dc2626, #b91c1c);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(239,68,68,0.3);
-    }
-    .btn-danger:hover { box-shadow: 0 4px 20px rgba(239,68,68,0.5); transform: translateY(-1px); }
     .btn-purple {
       background: linear-gradient(135deg, #7c3aed, #6d28d9);
       color: #fff;
@@ -298,30 +288,8 @@
     .toast-error   { background: rgba(239,68,68,0.2);  border: 1px solid rgba(239,68,68,0.4);  color: var(--red); }
     .toast-info    { background: rgba(59,130,246,0.2);  border: 1px solid rgba(59,130,246,0.4);  color: var(--blue); }
 
-    /* ── EMPTY STATE ── */
     .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
     .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
-    .empty-state p { font-size: 0.8rem; }
-
-    /* ── SCORE BADGE ── */
-    .score-chip {
-      display: inline-flex; align-items: center;
-      padding: 2px 8px; border-radius: 6px;
-      font-size: 0.72rem; font-weight: 700;
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .score-high    { background: rgba(34,197,94,0.12);  color: var(--green); }
-    .score-medium  { background: rgba(234,179,8,0.12);  color: var(--yellow); }
-    .score-low     { background: rgba(239,68,68,0.12);  color: var(--red); }
-    .score-black   { background: rgba(239,68,68,0.08);  color: var(--red); opacity: 0.7; }
-
-    /* ── RISK BAND ── */
-    .risk { font-size: 0.68rem; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
-    .risk-vl  { background: rgba(6,182,212,0.15); color: var(--cyan); }
-    .risk-l   { background: rgba(34,197,94,0.15); color: var(--green); }
-    .risk-m   { background: rgba(234,179,8,0.15); color: var(--yellow); }
-    .risk-h   { background: rgba(239,68,68,0.15); color: var(--red); }
-    .risk-bl  { background: rgba(239,68,68,0.08); color: var(--red); opacity: 0.6; }
 
     .tx-link { color: var(--tether); text-decoration: none; }
     .tx-link:hover { text-decoration: underline; }
@@ -358,122 +326,101 @@
   </div>
   <div class="header-right">
     <span class="badge badge-tether">Tether WDK</span>
-    <span class="badge badge-demo" id="modeBadge">DEMO MODE</span>
-    <span class="dot" id="statusDot" title="Connected"></span>
+    <span class="badge badge-live" id="modeBadge">BASE SEPOLIA</span>
+    <span class="dot" id="statusDot" title="Protocol Online"></span>
   </div>
 </header>
 
-<!-- Toast container -->
 <div class="toast-container" id="toasts"></div>
 
-<!-- Main -->
 <div class="container">
 
-  <!-- Stats Row -->
+  <!-- Stats Grid -->
   <div class="stats-grid" id="statsGrid">
     <div class="stat-card">
-      <div class="stat-label">Pool Address</div>
+      <div class="stat-label">Pool Wallet</div>
       <div class="stat-value mono stat-tether" id="statPoolAddr" style="font-size:0.75rem;word-break:break-all;">—</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Loans Issued</div>
+      <div class="stat-label">Protocol Volume</div>
       <div class="stat-value stat-blue" id="statIssued">0</div>
-      <div class="stat-sub">total lifetime</div>
+      <div class="stat-sub">active loans issued</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Loans Repaid</div>
-      <div class="stat-value stat-green" id="statRepaid">0</div>
-      <div class="stat-sub">on time + late</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Defaults</div>
-      <div class="stat-value stat-yellow" id="statDefaulted">0</div>
-      <div class="stat-sub">blacklisted agents</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Fee Earned</div>
+      <div class="stat-label">Accumulated Fees</div>
       <div class="stat-value stat-tether" id="statFee">0.00</div>
-      <div class="stat-sub">USD₮ total</div>
+      <div class="stat-sub">USD₮ revenue</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Risk Reserve</div>
-      <div class="stat-value stat-purple" id="statReserve">0.00</div>
-      <div class="stat-sub">USD₮ safety fund</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">In Aave v3</div>
+      <div class="stat-label">Yield Reserves</div>
       <div class="stat-value stat-cyan" id="statAave" style="color:var(--cyan)">0.00</div>
-      <div class="stat-sub">USD₮ earning yield</div>
+      <div class="stat-sub">USD₮ in Aave v3</div>
     </div>
   </div>
 
   <!-- Agents -->
-  <div class="section-title">⚙ AUTONOMOUS AGENTS</div>
+  <div class="section-title">⚙ AUTONOMOUS AGENT ORCHESTRATION</div>
   <div class="agents-grid" id="agentsGrid">
     <div class="agent-card">
       <div class="agent-icon">🧠</div>
       <div class="agent-name">Lending Agent</div>
-      <div class="agent-role">Pool wallet · orchestrates loan lifecycle</div>
-      <div class="agent-status" id="agentLending">READY</div>
+      <div class="agent-role">Self-custodial vault orchestrator</div>
+      <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
       <div class="agent-icon">⚖️</div>
-      <div class="agent-name">Credit Oracle</div>
-      <div class="agent-role">On-chain DID · ONNX ML scoring</div>
-      <div class="agent-status" id="agentOracle">IDLE</div>
+      <div class="agent-name">Risk Engine</div>
+      <div class="agent-role">Production risk analyzer</div>
+      <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
       <div class="agent-icon">🤝</div>
       <div class="agent-name">LLM Negotiator</div>
-      <div class="agent-role">Claude · risk reasoning · terms</div>
-      <div class="agent-status" id="agentNego">IDLE</div>
+      <div class="agent-role">Groq Llama3 term generator</div>
+      <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
       <div class="agent-icon">👁️</div>
       <div class="agent-name">Revenue Watcher</div>
-      <div class="agent-role">ERC-20 events · auto repayment</div>
-      <div class="agent-status" id="agentWatcher">IDLE</div>
+      <div class="agent-role">Real-time payment observer</div>
+      <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
       <div class="agent-icon">📈</div>
       <div class="agent-name">Yield Optimizer</div>
-      <div class="agent-role">Idle capital → Aave v3 supply</div>
-      <div class="agent-status" id="agentYield">IDLE</div>
+      <div class="agent-role">Automated capital deployer</div>
+      <div class="agent-status">ONLINE</div>
     </div>
   </div>
 
-  <!-- Demo Controls -->
-  <div class="demo-section">
-    <div class="section-title">🎬 DEMO CONTROLS</div>
-    <div class="demo-buttons">
-      <button class="btn btn-primary" id="btnHappy" onclick="runHappyPath()">
-        ✅ Happy Path — DataBot-7 borrows &amp; repays
+  <!-- Protocol Operations -->
+  <div class="ops-section">
+    <div class="section-title">🛠 PROTOCOL OPERATIONS</div>
+    <div class="ops-buttons">
+      <button class="btn btn-primary" onclick="triggerTestLoan()">
+        ⚡ Initialize Real Loan Lifecycle
       </button>
-      <button class="btn btn-danger" id="btnDefault" onclick="runDefaultPath()">
-        ⚠️ Default Path — loan expires, agent blacklisted
-      </button>
-      <button class="btn btn-purple" id="btnZK" onclick="runZKProof()">
-        🔐 ZK Credit Proof — verify without revealing score
+      <button class="btn btn-purple" onclick="runZKProof()">
+        🔐 Generate ZK Credit Proof (Validation Layer)
       </button>
       <button class="btn btn-ghost" onclick="refreshLoans()">
-        🔄 Refresh Loans
+        🔄 Sync Blockchain State
       </button>
     </div>
   </div>
 
   <!-- ZK Panel -->
   <div class="zk-panel" id="zkPanel" style="display:none">
-    <div class="section-title">🔐 ZK CREDIT PROOF RESULT</div>
+    <div class="section-title">🔐 ZK CREDIT PROOF (NON-REVEALING VALIDATION)</div>
     <pre class="zk-result visible" id="zkResult"></pre>
   </div>
 
-  <!-- Main Content: Loans + Events -->
+  <!-- Main Content -->
   <div class="two-col">
-    <!-- Loans Table -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">📋 Loan Ledger</span>
-        <button class="refresh-btn" onclick="refreshLoans()" id="refreshBtn" title="Refresh">↻</button>
+        <span class="card-title">📋 On-Chain Loan Ledger</span>
+        <button class="refresh-btn" onclick="refreshLoans()" id="refreshBtn">↻</button>
       </div>
       <div class="table-wrap">
         <table id="loansTable">
@@ -481,18 +428,16 @@
             <tr>
               <th>Loan ID</th>
               <th>Agent DID</th>
-              <th>Amount</th>
-              <th>Fee</th>
-              <th>Score</th>
+              <th>Principal</th>
               <th>Status</th>
-              <th>TX</th>
+              <th>Transaction</th>
             </tr>
           </thead>
           <tbody id="loansTbody">
-            <tr><td colspan="7">
+            <tr><td colspan="5">
               <div class="empty-state">
                 <div class="empty-icon">💼</div>
-                <p>No loans yet. Run a demo to start!</p>
+                <p>Establishing connection to the ledger...</p>
               </div>
             </td></tr>
           </tbody>
@@ -500,16 +445,14 @@
       </div>
     </div>
 
-    <!-- Events Feed -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">⚡ Live Event Feed</span>
-        <span id="eventCount" class="badge badge-demo" style="font-size:0.65rem">0 events</span>
+        <span class="card-title">⚡ Real-Time Protocol Events</span>
       </div>
       <div class="events-list" id="eventsFeed">
         <div class="empty-state">
           <div class="empty-icon">📡</div>
-          <p>Listening for events...</p>
+          <p>Listening for blockchain events...</p>
         </div>
       </div>
     </div>
@@ -518,328 +461,154 @@
 </div>
 
 <footer>
-  Built for <strong>Tether Hackathon Galáctica: WDK Edition 1 — March 2026</strong> &nbsp;·&nbsp;
-  FlowLend — Revenue-backed micro-lending for AI agents &nbsp;·&nbsp;
-  Apache 2.0
+  Built with <strong>Tether WDK</strong> for the 2026 Agentic Coding Hackathon &nbsp;·&nbsp; FlowLend — Revenue-Backed Lending
 </footer>
 
 <script>
-// ── State ───────────────────────────────────────────────────────────────────
 let eventCount = 0;
 let eventSource = null;
 let loans = [];
-let agentDirty = {}; // to flash agent cards
 
-// ── SSE Connection ──────────────────────────────────────────────────────────
 function connectSSE() {
   if (eventSource) eventSource.close();
   eventSource = new EventSource('/api/events');
-
-  eventSource.onopen = () => {
-    document.getElementById('statusDot').style.background = 'var(--green)';
-  };
-
   eventSource.onmessage = (e) => {
-    try {
-      const event = JSON.parse(e.data);
-      handleEvent(event);
-    } catch {}
+    try { handleEvent(JSON.parse(e.data)); } catch {}
   };
-
-  eventSource.onerror = () => {
-    document.getElementById('statusDot').style.background = 'var(--red)';
-    setTimeout(connectSSE, 3000);
-  };
+  eventSource.onerror = () => setTimeout(connectSSE, 3000);
 }
 
-// ── Event Handling ──────────────────────────────────────────────────────────
 const EVENT_META = {
-  LOAN_REQUEST:        { icon: '📥', label: 'Loan Request',        color: '#3b82f6', agent: 'agentLending' },
-  SCORE_CALCULATED:    { icon: '⚖️', label: 'Score Calculated',     color: '#a855f7', agent: 'agentOracle' },
-  TERMS_PROPOSED:      { icon: '🤝', label: 'Terms Proposed',       color: '#06b6d4', agent: 'agentNego' },
-  LOAN_DISBURSED:      { icon: '💸', label: 'Loan Disbursed',       color: '#22c55e', agent: 'agentLending' },
-  REPAYMENT_DETECTED:  { icon: '👁️', label: 'Revenue Detected',     color: '#eab308', agent: 'agentWatcher' },
-  LOAN_REPAID:         { icon: '✅', label: 'Loan Repaid',           color: '#22c55e', agent: 'agentWatcher' },
-  DEFAULT_TRIGGERED:   { icon: '⚠️', label: 'Default Triggered',    color: '#ef4444', agent: 'agentWatcher' },
-  YIELD_DEPLOYED:      { icon: '📈', label: 'Yield Deployed',        color: '#a855f7', agent: 'agentYield' },
-  YIELD_WITHDRAWN:     { icon: '📤', label: 'Yield Withdrawn',       color: '#06b6d4', agent: 'agentYield' },
+  LOAN_REQUEST: { icon: '📥', label: 'Loan Request', color: '#3b82f6' },
+  SCORE_CALCULATED: { icon: '⚖️', label: 'Risk Score Calculated', color: '#a855f7' },
+  TERMS_PROPOSED: { icon: '🤝', label: 'Terms Negotiated', color: '#06b6d4' },
+  LOAN_DISBURSED: { icon: '💸', label: 'Loan Disbursed', color: '#22c55e' },
+  LOAN_REPAID: { icon: '✅', label: 'Loan Repaid', color: '#22c55e' },
+  DEFAULT_TRIGGERED: { icon: '⚠', label: 'Agent Defaulted', color: '#ef4444' },
+  YIELD_DEPLOYED: { icon: '📈', label: 'Yield Deployed', color: '#a855f7' },
 };
 
 function handleEvent(event) {
   eventCount++;
-  document.getElementById('eventCount').textContent = eventCount + ' events';
-
   const meta = EVENT_META[event.type] || { icon: '📌', label: event.type, color: '#6b7280' };
-
-  // Flash agent card
-  if (meta.agent) {
-    const el = document.getElementById(meta.agent);
-    if (el) {
-      el.textContent = 'ACTIVE';
-      el.style.background = 'rgba(234,179,8,0.15)';
-      el.style.color = '#eab308';
-      el.style.borderColor = 'rgba(234,179,8,0.3)';
-      clearTimeout(agentDirty[meta.agent]);
-      agentDirty[meta.agent] = setTimeout(() => {
-        el.textContent = 'READY';
-        el.style.background = '';
-        el.style.color = '';
-        el.style.borderColor = '';
-      }, 3000);
-    }
-  }
-
   addEventToFeed(meta, event);
-
-  // Refresh loans on key events
   if (['LOAN_DISBURSED','LOAN_REPAID','DEFAULT_TRIGGERED'].includes(event.type)) {
     refreshLoans();
-    refreshStats();
-  }
-  if (['SCORE_CALCULATED'].includes(event.type)) {
     refreshStats();
   }
 }
 
 function addEventToFeed(meta, event) {
   const feed = document.getElementById('eventsFeed');
-
-  // Remove empty state
-  const empty = feed.querySelector('.empty-state');
-  if (empty) empty.remove();
-
+  if (feed.querySelector('.empty-state')) feed.innerHTML = '';
   const time = new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false });
-
-  // Build detail string
-  let detail = '';
-  const d = event.data;
-  if (event.type === 'LOAN_REQUEST') {
-    detail = `${d.agentDid ? String(d.agentDid).slice(-18) : ''} — ${d.amountUsdt || d.amount || '?'} USDT`;
-  } else if (event.type === 'SCORE_CALCULATED') {
-    detail = `Score ${d.score}/850 · ${d.riskBand}`;
-  } else if (event.type === 'TERMS_PROPOSED') {
-    detail = d.terms ? `${d.terms.feePercent}% fee · ${d.terms.totalRepayment} USDT due` : '';
-  } else if (event.type === 'LOAN_DISBURSED') {
-    detail = `${d.amount} ${d.token || 'USDT'} · TX: ${d.txHash ? String(d.txHash).slice(0,14) : ''}...`;
-  } else if (event.type === 'LOAN_REPAID') {
-    detail = `${d.isLate ? 'LATE' : 'on time'} · TX: ${d.txHash ? String(d.txHash).slice(0,14) : ''}...`;
-  } else if (event.type === 'DEFAULT_TRIGGERED') {
-    detail = `Agent blacklisted · lost ${d.principalLost ? Number(d.principalLost).toFixed(2) : 0} USDT`;
-  } else if (event.type === 'YIELD_DEPLOYED') {
-    detail = `${Number(d.amount || 0).toFixed(2)} USDT → ${d.protocol || 'Aave v3'}`;
-  } else if (event.type === 'YIELD_WITHDRAWN') {
-    detail = `${Number(d.amount || 0).toFixed(2)} USDT ← ${d.protocol || 'Aave v3'}`;
-  } else {
-    detail = JSON.stringify(d).slice(0, 60);
-  }
-
   const el = document.createElement('div');
   el.className = 'event-item';
   el.innerHTML = `
     <span class="event-icon">${meta.icon}</span>
-    <div style="flex:1;min-width:0">
+    <div style="flex:1">
       <div class="event-type" style="color:${meta.color}">${meta.label}</div>
-      <div class="event-detail">${detail}</div>
+      <div class="event-detail">${JSON.stringify(event.data).slice(0, 80)}...</div>
     </div>
     <span class="event-time">${time}</span>
   `;
-
   feed.insertBefore(el, feed.firstChild);
-
-  // Keep last 50
-  while (feed.children.length > 50) feed.removeChild(feed.lastChild);
 }
 
-// ── Loan Table ──────────────────────────────────────────────────────────────
 async function refreshLoans() {
-  const btn = document.getElementById('refreshBtn');
-  btn.classList.add('spinning');
   try {
     const res = await fetch('/api/loans');
     loans = await res.json();
     renderLoans();
   } catch {}
-  btn.classList.remove('spinning');
 }
 
 function renderLoans() {
   const tbody = document.getElementById('loansTbody');
-  if (!loans || loans.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7">
-      <div class="empty-state">
-        <div class="empty-icon">💼</div>
-        <p>No loans yet. Run a demo to start!</p>
-      </div>
-    </td></tr>`;
-    return;
-  }
-
-  // Sort newest first
-  const sorted = [...loans].sort((a, b) => b.issuedAt - a.issuedAt);
-
-  tbody.innerHTML = sorted.map(loan => {
-    const statusClass = {
-      ACTIVE: 'pill-active', REPAID: 'pill-repaid',
-      DEFAULTED: 'pill-defaulted', PENDING: 'pill-pending'
-    }[loan.status] || 'pill-pending';
-
-    const statusDot = { ACTIVE: '●', REPAID: '●', DEFAULTED: '⚠', PENDING: '●' }[loan.status] || '●';
-    const shortDid = loan.agentDid ? loan.agentDid.slice(-16) : '—';
-    const shortLoan = loan.loanId ? loan.loanId.slice(-10) : '—';
-    const txShort = loan.disburseTxHash ? loan.disburseTxHash.slice(0, 12) + '...' : '—';
-
-    return `
-      <tr>
-        <td class="mono" style="color:var(--muted)">${shortLoan}</td>
-        <td class="mono" style="font-size:0.68rem;color:var(--muted)" title="${loan.agentDid}">${shortDid}</td>
-        <td><span style="font-weight:700;color:var(--tether)">${Number(loan.principal).toFixed(2)}</span> <span style="color:var(--muted);font-size:0.7rem">${loan.token}</span></td>
-        <td style="color:var(--yellow)">${Number(loan.feeAmount).toFixed(2)}</td>
-        <td>—</td>
-        <td><span class="status-pill ${statusClass}">${statusDot} ${loan.status}</span></td>
-        <td class="mono" style="color:var(--muted);font-size:0.68rem">${txShort}</td>
-      </tr>
-    `;
-  }).join('');
+  if (!loans.length) return;
+  tbody.innerHTML = loans.map(loan => `
+    <tr>
+      <td class="mono">${loan.loanId.slice(-8)}</td>
+      <td class="mono" title="${loan.agentDid}">${loan.agentDid.length > 20 ? loan.agentDid.slice(0, 8) + '...' + loan.agentDid.slice(-8) : loan.agentDid}</td>
+      <td class="stat-tether">${loan.principal} ${loan.token}</td>
+      <td><span class="status-pill pill-active">${loan.status}</span></td>
+      <td class="mono">${loan.disburseTxHash ? loan.disburseTxHash.slice(0,10) + '...' : '—'}</td>
+    </tr>
+  `).join('');
 }
 
-// ── Stats ───────────────────────────────────────────────────────────────────
 async function refreshStats() {
   try {
     const res = await fetch('/api/pool');
     const data = await res.json();
-    if (data.address) {
-      const addr = data.address;
-      document.getElementById('statPoolAddr').textContent = addr.slice(0, 8) + '...' + addr.slice(-6);
-      document.getElementById('statPoolAddr').title = addr;
-    }
-    if (data.stats) {
-      const s = data.stats;
-      document.getElementById('statIssued').textContent    = s.loansIssued    || 0;
-      document.getElementById('statRepaid').textContent    = s.loansRepaid    || 0;
-      document.getElementById('statDefaulted').textContent = s.loansDefaulted || 0;
-      document.getElementById('statFee').textContent       = Number(s.totalFeeEarned    || 0).toFixed(2);
-      document.getElementById('statReserve').textContent   = Number(s.riskReserveBalance || 0).toFixed(2);
-      document.getElementById('statAave').textContent      = Number(s.deployedToAave    || 0).toFixed(2);
-    }
+    if (data.address) document.getElementById('statPoolAddr').textContent = data.address.slice(0,10)+'...'+data.address.slice(-6);
   } catch {}
 }
 
-// ── Demo Actions ────────────────────────────────────────────────────────────
-async function runHappyPath() {
-  const btn = document.getElementById('btnHappy');
-  btn.disabled = true;
-  btn.textContent = '⏳ Running...';
-  showToast('Starting happy path — DataBot-7 requesting loan...', 'info');
+async function triggerTestLoan() {
+  showToast('Initiating loan request from DataBot-7...', 'info');
   try {
-    const res = await fetch('/api/demo/happy-path', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const res = await fetch('/api/test/trigger-loan', { method: 'POST' });
     const data = await res.json();
-    if (data.error) {
-      showToast('Error: ' + data.error, 'error');
-    } else if (data.approved) {
-      showToast(`✅ Loan approved! ${data.loan.principal} USDT @ ${data.terms.feePercent}% fee. Auto-repay in ~${Math.round(parseInt(localStorage.getItem('repayDelay') || '30'))}s`, 'success');
-    } else {
-      showToast('Loan rejected: ' + data.reason, 'error');
-    }
-    await refreshLoans();
-  } catch (err) {
-    showToast('Request failed: ' + err.message, 'error');
-  }
-  btn.disabled = false;
-  btn.textContent = '✅ Happy Path — DataBot-7 borrows & repays';
-}
-
-async function runDefaultPath() {
-  const btn = document.getElementById('btnDefault');
-  btn.disabled = true;
-  btn.textContent = '⏳ Issuing loan...';
-  showToast('Starting default path — BadBot-3 will miss deadline (~90s)...', 'info');
-  try {
-    const res = await fetch('/api/demo/default-path', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deadlineHours: 0.025 }) });
-    const data = await res.json();
-    if (data.error) {
-      showToast('Error: ' + data.error, 'error');
-    } else if (data.approved) {
-      showToast(`⚠️ Loan issued. BadBot-3 has ${data.deadlineInSeconds}s to repay. Watching for default...`, 'error');
-    } else {
-      showToast('Loan rejected: ' + data.reason, 'error');
-    }
-    await refreshLoans();
-  } catch (err) {
-    showToast('Request failed: ' + err.message, 'error');
-  }
-  btn.disabled = false;
-  btn.textContent = '⚠️ Default Path — loan expires, agent blacklisted';
+    if (data.approved) showToast(`Protocol Test Success: ${data.loan.loanId} issued.`, 'success');
+    else showToast('Protocol Rejected: ' + data.reason, 'error');
+  } catch (err) { showToast('Execution failed.', 'error'); }
 }
 
 async function runZKProof() {
-  const btn = document.getElementById('btnZK');
-  btn.disabled = true;
-  btn.textContent = '⏳ Generating proof...';
-  showToast('Generating ZK credit proof (score=741, threshold=600)...', 'info');
-  try {
-    const res = await fetch('/api/demo/zk-proof', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ creditScore: 741, threshold: 600 })
-    });
-    const data = await res.json();
-    if (data.error) {
-      showToast('ZK error: ' + data.error, 'error');
-    } else {
-      const panel = document.getElementById('zkPanel');
-      const result = document.getElementById('zkResult');
-      panel.style.display = 'block';
-      result.textContent = JSON.stringify({
-        creditScore: data.creditScore + '/850 (PRIVATE — not revealed)',
-        threshold: data.threshold + ' (PUBLIC — required minimum)',
-        isValid: data.proof.isValid,
-        verified: data.verified,
-        publicSignals: data.proof.publicSignals,
-        proof_type: 'Groth16 (bn128)',
-        pi_a: data.proof.proof.pi_a ? data.proof.proof.pi_a.map(v => String(v).slice(0,20)+'...') : [],
-        generatedAt: new Date(data.proof.generatedAt).toISOString(),
-      }, null, 2);
-      showToast(data.verified
-        ? '✅ ZK proof valid! Score ≥ 600 proven without revealing 741'
-        : '❌ ZK proof invalid', data.verified ? 'success' : 'error');
+  const panel = document.getElementById('zkPanel');
+  const resultEl = document.getElementById('zkResult');
+  
+  // Get all active agent DIDs from the table
+  const rows = document.querySelectorAll('#loansTbody tr');
+  let agentDid = "";
+  for (const row of rows) {
+    const didCell = row.cells[1];
+    if (didCell && didCell.innerText.startsWith('did:')) {
+      agentDid = didCell.innerText;
+      break;
     }
-  } catch (err) {
-    showToast('ZK failed: ' + err.message, 'error');
   }
-  btn.disabled = false;
-  btn.textContent = '🔐 ZK Credit Proof — verify without revealing score';
+
+  if (!agentDid) {
+    showToast('No active agent found on-chain to verify.', 'error');
+    return;
+  }
+
+  showToast(`Generating SNARK proof for ${agentDid.split(':').pop()}...`, 'info');
+  panel.style.display = 'block';
+  resultEl.textContent = "Processing SNARK (Groth16)...";
+
+  try {
+    const res = await fetch('/api/zk/generate-proof', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentDid })
+    });
+    
+    if (!res.ok) throw new Error(await res.text());
+    
+    const proof = await res.json();
+    resultEl.textContent = JSON.stringify(proof, null, 2);
+    showToast(`ZK Proof Valid: ${proof.isValid ? 'PASS' : 'FAIL'}`, proof.isValid ? 'success' : 'error');
+  } catch (err) {
+    resultEl.textContent = "Error generating proof: " + err.message;
+    showToast('ZK generation failed.', 'error');
+  }
 }
 
-// ── Toast ───────────────────────────────────────────────────────────────────
-function showToast(msg, type = 'info') {
+function showToast(msg, type) {
   const container = document.getElementById('toasts');
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   el.textContent = msg;
   container.appendChild(el);
-  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 6000);
+  setTimeout(() => el.remove(), 4000);
 }
 
-// ── Init ────────────────────────────────────────────────────────────────────
 connectSSE();
 refreshLoans();
 refreshStats();
-
-// Poll stats every 15s
-setInterval(refreshStats, 15000);
-setInterval(refreshLoans, 30000);
-
-// Check mode
-fetch('/api/pool').then(r => r.json()).then(d => {
-  if (d.address) {
-    const badge = document.getElementById('modeBadge');
-    if (d.address && !d.address.startsWith('0x000') && !d.address.startsWith('0xFlow')) {
-      badge.textContent = 'LIVE MODE';
-      badge.style.background = 'rgba(34,197,94,0.15)';
-      badge.style.color = '#22c55e';
-      badge.style.borderColor = 'rgba(34,197,94,0.3)';
-    }
-  }
-}).catch(() => {});
 </script>
 </body>
 </html>
