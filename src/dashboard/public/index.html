@@ -468,51 +468,100 @@
 let eventCount = 0;
 let eventSource = null;
 let loans = [];
+let statsInterval = null;
 
+// Fix 2: SSE with error handling and reconnection
 function connectSSE() {
   if (eventSource) eventSource.close();
   eventSource = new EventSource('/api/events');
+  
   eventSource.onmessage = (e) => {
-    try { handleEvent(JSON.parse(e.data)); } catch {}
+    try {
+      const event = JSON.parse(e.data);
+      handleEvent(event);
+    } catch(err) {
+      console.error("Event parse error:", err);
+    }
   };
-  eventSource.onerror = () => setTimeout(connectSSE, 3000);
+  
+  eventSource.onerror = () => {
+    console.log("SSE error - reconnecting in 3s...");
+    eventSource.close();
+    setTimeout(connectSSE, 3000);
+  };
+  
+  console.log("SSE connected");
 }
 
-const EVENT_META = {
-  LOAN_REQUEST: { icon: '📥', label: 'Loan Request', color: '#3b82f6' },
-  SCORE_CALCULATED: { icon: '⚖️', label: 'Risk Score Calculated', color: '#a855f7' },
-  TERMS_PROPOSED: { icon: '🤝', label: 'Terms Negotiated', color: '#06b6d4' },
-  LOAN_DISBURSED: { icon: '💸', label: 'Loan Disbursed', color: '#22c55e' },
-  LOAN_REPAID: { icon: '✅', label: 'Loan Repaid', color: '#22c55e' },
-  DEFAULT_TRIGGERED: { icon: '⚠', label: 'Agent Defaulted', color: '#ef4444' },
-  YIELD_DEPLOYED: { icon: '📈', label: 'Yield Deployed', color: '#a855f7' },
-};
+// Fix 3: Human-readable event formatting
+function formatEvent(event) {
+  const time = new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false });
+  const did = event.data?.agentDid ? event.data.agentDid.slice(-8) : "unknown";
+  const amount = event.data?.amount || event.data?.principal || "—";
+  
+  const messages = {
+    "LOAN_REQUEST":     `Agent ...${did} requested ${amount} USDT`,
+    "SCORE_CALCULATED": `Credit score: ${event.data?.score}/850 — ${event.data?.riskBand}`,
+    "TERMS_PROPOSED":   `Terms set: ${event.data?.terms?.feePercent}% fee — ${event.data?.terms?.reasoning?.slice(0,60)}`,
+    "LOAN_DISBURSED":   `Sent ${amount} USDT to ...${did} — TX: ${String(event.data?.txHash).slice(0,10)}...`,
+    "LOAN_REPAID":      `Repayment collected from ...${did}`,
+    "DEFAULT_TRIGGERED":`DEFAULT: ...${did} blacklisted`,
+    "YIELD_DEPLOYED":   `${amount} USDT deployed to Aave`,
+  };
+  
+  const colors = {
+    LOAN_REPAID: "#1D9E75",
+    LOAN_DISBURSED: "#BA7517",
+    LOAN_REQUEST: "#378ADD",
+    DEFAULT_TRIGGERED: "#E24B4A",
+    SCORE_CALCULATED: "#534AB7",
+    TERMS_PROPOSED: "#854F0B",
+    YIELD_DEPLOYED: "#3B6D11",
+  };
+  
+  return {
+    time,
+    type: event.type,
+    message: messages[event.type] || event.type,
+    color: colors[event.type] || "#888780"
+  };
+}
+
+// Fix 3: Add event to feed with new format, keep only last 20
+function addEventToFeed(event) {
+  const feed = document.getElementById('eventsFeed');
+  if (feed.querySelector('.empty-state')) feed.innerHTML = '';
+  
+  const formatted = formatEvent(event);
+  
+  const el = document.createElement('div');
+  el.style.cssText = 'display:flex; gap:10px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08); align-items:flex-start;';
+  el.innerHTML = `
+    <span style="font-size:11px; color:#888; min-width:52px; font-family:monospace; margin-top:1px;">${formatted.time}</span>
+    <div style="flex:1;">
+      <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+        <span style="width:8px; height:8px; border-radius:50%; background:${formatted.color}; flex-shrink:0; display:inline-block;"></span>
+        <span style="font-size:11px; font-weight:600; color:#fff; text-transform:uppercase; letter-spacing:0.05em;">${formatted.type}</span>
+      </div>
+      <div style="font-size:12px; color:#aaa; line-height:1.4;">${formatted.message}</div>
+    </div>
+  `;
+  
+  feed.insertBefore(el, feed.firstChild);
+  
+  // Keep only last 20 events
+  while (feed.children.length > 20) {
+    feed.removeChild(feed.lastChild);
+  }
+}
 
 function handleEvent(event) {
   eventCount++;
-  const meta = EVENT_META[event.type] || { icon: '📌', label: event.type, color: '#6b7280' };
-  addEventToFeed(meta, event);
+  addEventToFeed(event);
   if (['LOAN_DISBURSED','LOAN_REPAID','DEFAULT_TRIGGERED'].includes(event.type)) {
     refreshLoans();
     refreshStats();
   }
-}
-
-function addEventToFeed(meta, event) {
-  const feed = document.getElementById('eventsFeed');
-  if (feed.querySelector('.empty-state')) feed.innerHTML = '';
-  const time = new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false });
-  const el = document.createElement('div');
-  el.className = 'event-item';
-  el.innerHTML = `
-    <span class="event-icon">${meta.icon}</span>
-    <div style="flex:1">
-      <div class="event-type" style="color:${meta.color}">${meta.label}</div>
-      <div class="event-detail">${JSON.stringify(event.data).slice(0, 80)}...</div>
-    </div>
-    <span class="event-time">${time}</span>
-  `;
-  feed.insertBefore(el, feed.firstChild);
 }
 
 async function refreshLoans() {
@@ -523,26 +572,65 @@ async function refreshLoans() {
   } catch {}
 }
 
+// Fix 6 & 7: Render loans with clickable TX links and colored status badges
 function renderLoans() {
   const tbody = document.getElementById('loansTbody');
   if (!loans.length) return;
-  tbody.innerHTML = loans.map(loan => `
+  
+  // Fix 7: Status color mapping
+  const statusColors = {
+    ACTIVE: { bg: '#2a2010', text: '#fbbf24' },
+    REPAID: { bg: '#0a1f14', text: '#4ade80' },
+    DEFAULTED: { bg: '#1f0a0a', text: '#f87171' },
+    PENDING: { bg: '#1a1a22', text: '#888' }
+  };
+  
+  tbody.innerHTML = loans.map(loan => {
+    const colors = statusColors[loan.status] || statusColors.PENDING;
+    const txHash = loan.disburseTxHash || '';
+    const txDisplay = txHash ? txHash.slice(0,10) + '...' : '—';
+    
+    return `
     <tr>
       <td class="mono">${loan.loanId.slice(-8)}</td>
       <td class="mono" title="${loan.agentDid}">${loan.agentDid.length > 20 ? loan.agentDid.slice(0, 8) + '...' + loan.agentDid.slice(-8) : loan.agentDid}</td>
       <td class="stat-tether">${loan.principal} ${loan.token}</td>
-      <td><span class="status-pill pill-active">${loan.status}</span></td>
-      <td class="mono">${loan.disburseTxHash ? loan.disburseTxHash.slice(0,10) + '...' : '—'}</td>
+      <td>
+        <span style="background:${colors.bg}; color:${colors.text}; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; text-transform:uppercase;">${loan.status}</span>
+      </td>
+      <td class="mono">
+        ${txHash ? `<a href="https://sepolia.basescan.org/tx/${txHash}" target="_blank" style="color:#1D9E75; text-decoration:none; font-family:monospace; font-size:11px;">${txDisplay}</a>` : '—'}
+      </td>
     </tr>
-  `).join('');
+  `}).join('');
 }
 
+// Fix 1 & 4: Refresh stats every 5 seconds with proper fee formatting
 async function refreshStats() {
   try {
-    const res = await fetch('/api/pool');
+    const res = await fetch('/api/stats');
     const data = await res.json();
-    if (data.address) document.getElementById('statPoolAddr').textContent = data.address.slice(0,10)+'...'+data.address.slice(-6);
+    
+    if (data.poolAddress) {
+      document.getElementById('statPoolAddr').textContent = data.poolAddress.slice(0,10)+'...'+data.poolAddress.slice(-6);
+    }
+    
+    // Fix 1: Protocol Volume = totalDisbursed
+    const totalVolume = parseFloat(data.totalDisbursed || 0);
+    document.getElementById('statIssued').textContent = totalVolume < 0.01 ? totalVolume.toFixed(6) : totalVolume.toFixed(2);
+    
+    // Fix 4: Accumulated Fees with 6 decimal precision for small values
+    const totalFees = parseFloat(data.totalFees || 0);
+    document.getElementById('statFee').textContent = formatFee(totalFees);
+    
   } catch {}
+}
+
+// Fix 4: Format fee with 6 decimals for small values
+function formatFee(fee) {
+  if (fee === 0) return "0.00";
+  if (fee < 0.01) return fee.toFixed(6);
+  return fee.toFixed(2);
 }
 
 async function triggerTestLoan() {
@@ -559,7 +647,6 @@ async function runZKProof() {
   const panel = document.getElementById('zkPanel');
   const resultEl = document.getElementById('zkResult');
   
-  // Get all active agent DIDs from the table
   const rows = document.querySelectorAll('#loansTbody tr');
   let agentDid = "";
   for (const row of rows) {
@@ -606,9 +693,13 @@ function showToast(msg, type) {
   setTimeout(() => el.remove(), 4000);
 }
 
+// Initialize
 connectSSE();
 refreshLoans();
 refreshStats();
+
+// Fix 1: Poll stats every 5 seconds
+statsInterval = setInterval(refreshStats, 5000);
 </script>
 </body>
 </html>

@@ -51,6 +51,10 @@ export class LocalCache {
     return Object.values(this.data.loans).filter(l => l.status === "ACTIVE");
   }
 
+  getAllLoans(): LoanRecord[] {
+    return Object.values(this.data.loans);
+  }
+
   getOverdueLoans(): LoanRecord[] {
     const now = Date.now();
     return Object.values(this.data.loans).filter(l => l.status === "ACTIVE" && l.dueBy < now);

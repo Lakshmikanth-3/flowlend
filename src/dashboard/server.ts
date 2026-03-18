@@ -49,6 +49,26 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
     res.json(lendingAgent.getActiveLoans());
   });
 
+  app.get("/api/stats", async (_req, res) => {
+    const activeLoans = lendingAgent.getActiveLoans();
+    const allLoans = cache.getAllLoans();
+    const totalDisbursed = allLoans.reduce((sum, l) => sum + l.principal, 0);
+    const totalFees = allLoans.reduce((sum, l) => sum + (l.feeAmount || 0), 0);
+    const repaidCount = allLoans.filter(l => l.status === "REPAID").length;
+    const defaultCount = allLoans.filter(l => l.status === "DEFAULTED").length;
+    
+    res.json({
+      activeLoans: activeLoans.length,
+      totalLoans: allLoans.length,
+      totalDisbursed: totalDisbursed.toFixed(6),
+      totalFees: totalFees.toFixed(6),
+      repaidCount,
+      defaultCount,
+      poolAddress: lendingAgent.getPoolAddress(),
+      riskReserve: lendingAgent.getRiskReserveBalance().toFixed(6),
+    });
+  });
+
   app.get("/api/pool", (_req, res) => {
     const activeLoans = lendingAgent.getActiveLoans();
     
