@@ -24,7 +24,7 @@ const BASE = `http://localhost:${process.env.PORT || 3000}`;
 interface BorrowerProfile {
   name: string;
   agentDid: string;
-  wallet: ethers.Wallet;
+  wallet: ethers.HDNodeWallet;
   mnemonic: string;
   history: {
     loansTaken: number;

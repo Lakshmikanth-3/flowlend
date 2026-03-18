@@ -59,6 +59,10 @@ async function deploy(): Promise<void> {
   const usatAddress = await usatContract.getAddress();
   console.log(`✅ USAT deployed: ${usatAddress}`);
 
+  // Wait for nonce to sync before second deployment
+  console.log("Waiting for nonce sync...");
+  await new Promise(r => setTimeout(r, 3000));
+
   // Deploy XAU₮ (100,000 initial supply — gold-backed, smaller supply)
   console.log("\nDeploying XAU₮ test token...");
   const xautContract = await factory.deploy("Gold Tether Test", "XAUT", 100_000);

@@ -48,12 +48,15 @@ async function exportTrainingData(): Promise<void> {
   console.log(`Contract: ${contractAddress}`);
   console.log("─────────────────────────────────────────────");
 
-  // Query all CreditEventLogged events from deployment to now
+  // Query all CreditEventLogged events from recent blocks (avoid 10k range limit)
   const filter = contract.filters.CreditEventLogged();
   console.log("Querying on-chain credit events...");
 
-  const events = await contract.queryFilter(filter, 0, "latest");
-  console.log(`Found ${events.length} on-chain events.`);
+  const currentBlock = await provider.getBlockNumber();
+  const fromBlock = Math.max(0, currentBlock - 5000); // Last 5000 blocks to stay under 10k limit
+  
+  const events = await contract.queryFilter(filter, fromBlock, "latest");
+  console.log(`Found ${events.length} on-chain events (blocks ${fromBlock}-${currentBlock}).`);
 
   if (events.length < 10) {
     console.warn(
