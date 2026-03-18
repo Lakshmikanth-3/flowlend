@@ -179,10 +179,10 @@ export class WDKManager {
     console.log(`[WDK] Borrower Eth Balance: ${ethers.formatEther(ethBalance)} ETH`);
 
     // Direct estimate via contract to see real error
-    const abi = ["function transfer(address to, uint256 amount) returns (bool)"];
-    const contract = new ethers.Contract(tokenAddress, abi, (account as any)._account);
+    const gasAbi = ["function transfer(address to, uint256 amount) returns (bool)"];
+    const gasContract = new ethers.Contract(tokenAddress, gasAbi, (account as any)._account);
     try {
-      const gas = await contract.transfer.estimateGas(validatedPoolAddress, amountUnits);
+      const gas = await gasContract.transfer.estimateGas(validatedPoolAddress, amountUnits);
       const feeData = await this.provider.getFeeData();
       const gasPrice = feeData.gasPrice || 2500000000n;
       const totalCost = gas * gasPrice;
@@ -196,8 +196,16 @@ export class WDKManager {
       throw estErr;
     }
 
-    const tx = await account.transfer(tokenAddress, validatedPoolAddress, amountUnits);
+    // Use direct ethers.js instead of WDK to avoid null _account issue
+    const borrowerWallet = ethers.Wallet.fromPhrase(borrowerMnemonic, this.provider);
+    const abi = ["function transfer(address to, uint256 amount) returns (bool)"];
+    const contract = new ethers.Contract(tokenAddress, abi, borrowerWallet);
+    
+    console.log(`[WDK] Executing repayment transfer: ${amountUnits} to ${validatedPoolAddress}`);
+    
+    const tx = await contract.transfer(validatedPoolAddress, amountUnits);
     const receipt = await tx.wait();
+    
     if (!receipt || receipt.status === 0) throw new Error("Repayment TX failed or reverted");
     return receipt.hash;
   }

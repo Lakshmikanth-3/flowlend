@@ -453,7 +453,7 @@ AAVE_V3_POOL=0x6Ae43d3271ff6888e7Fc43Fd7321a503ff738951
 AAVE_V3_USDT_ATOKEN=0xcE3CAae5Ed17A7AafCEEbc897DE843fA6CC0c3C7
 
 # ─── Protocol Limits ───────────────────────────────────────
-MIN_LOAN_AMOUNT=0.000001
+MIN_LOAN_AMOUNT=0.01
 MAX_LOAN_AMOUNT=1
 MIN_CREDIT_SCORE=300
 RISK_RESERVE_PERCENT=10
@@ -472,7 +472,7 @@ SCORE_DEFAULT_WEIGHT=200
 BORROWER_TEST_WALLET=0xYourBorrowerAddress
 TEST_CLIENT_WALLET=0xYourClientAddress
 TEST_FUND_AMOUNT=100
-TEST_LOAN_AMOUNT=50
+TEST_LOAN_AMOUNT=0.01
 TEST_EXPECTED_REVENUE=120
 TEST_DEADLINE_HOURS=6
 ```
@@ -505,18 +505,20 @@ npm run setup:zk
 npm run setup:ml
 ```
 
-### Deploy Contracts (if not already deployed)
+### Deploy Multi-Token Support (Optional)
+
+For multi-token lending demos (USDT, USAT, XAUT), deploy separate test tokens:
 
 ```bash
-# Deploy ledger contract
-npm run deploy:ledger
-
-# Deploy ZK verifier
-npm run deploy:zk-verifier
-
-# Deploy test tokens (optional)
+# Deploy distinct USAT and XAUT test tokens
 npm run deploy:test-tokens
+
+# Copy the deployed addresses into .env:
+# USAT_CONTRACT_ADDRESS=0x...
+# XAUT_CONTRACT_ADDRESS=0x...
 ```
+
+**Note:** The hackathon MVP focuses on USDT. USAT and XAUT are for extended demos.
 
 ### Environment Setup
 
@@ -858,7 +860,15 @@ npx ts-node scripts/check-env.ts
 - Manual repayment via direct transfer to pool wallet
 - Check `http://localhost:3000/api/loans` for active loan status
 
-**Fix Status:** 🔴 Open - requires WDK library debugging
+**Status:** ✅ Fixed - Replaced WDK with direct ethers.js transfer
+
+**Fix Applied:** In `src/wdk/WDKManager.ts`, replaced WDK `account.transfer()` with direct ethers.js:
+```typescript
+const borrowerWallet = ethers.Wallet.fromPhrase(borrowerMnemonic, this.provider);
+const abi = ["function transfer(address to, uint256 amount) returns (bool)"];
+const contract = new ethers.Contract(tokenAddress, abi, borrowerWallet);
+const tx = await contract.transfer(validatedPoolAddress, amountUnits);
+```
 
 ---
 

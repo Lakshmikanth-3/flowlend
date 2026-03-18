@@ -183,6 +183,11 @@ export class LendingAgent extends EventEmitter {
   }
 
   getActiveLoans(): LoanRecord[] { return this.cache.getActiveLoans(); }
+  getLoanCount(): number { 
+    // Get total loan count from cache (all loans, not just active)
+    const allLoans = (this.cache as any).data?.loans || {};
+    return Object.keys(allLoans).length;
+  }
   getPoolAddress(): string { return this.poolAddress; }
   getRiskReserveBalance(): number { return this.riskReserveBalance; }
 }

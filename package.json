@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "ts-node src/index.ts",
     "run:happy-path": "ts-node scripts/run-happy-path.ts",
+    "run:multi-borrower": "ts-node scripts/run-multi-borrower.ts",
     "run:default-path": "ts-node scripts/run-default-path.ts",
     "deploy:ledger": "ts-node scripts/deploy-ledger.ts",
     "deploy:test-tokens": "ts-node scripts/deploy-test-tokens.ts",

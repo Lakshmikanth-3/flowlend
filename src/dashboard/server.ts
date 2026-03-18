@@ -50,10 +50,23 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
   });
 
   app.get("/api/pool", (_req, res) => {
+    const activeLoans = lendingAgent.getActiveLoans();
+    
+    // Calculate protocol metrics
+    const totalVolume = activeLoans.reduce((sum, loan) => sum + loan.principal, 0);
+    const totalFees = activeLoans.reduce((sum, loan) => sum + (loan.feeAmount || 0), 0);
+    const totalRepaid = activeLoans
+      .filter(loan => loan.status === "REPAID")
+      .reduce((sum, loan) => sum + loan.totalRepayment, 0);
+    
     res.json({
       address: lendingAgent.getPoolAddress(),
       riskReserve: lendingAgent.getRiskReserveBalance(),
-      activeLoans: lendingAgent.getActiveLoans().length,
+      activeLoans: activeLoans.length,
+      totalLoans: lendingAgent.getLoanCount?.() || activeLoans.length,
+      protocolVolume: totalVolume,
+      protocolFees: totalFees,
+      totalRepaid: totalRepaid,
       status: "STABLE",
       version: "1.0.0"
     });
@@ -146,8 +159,18 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
   });
 
   /**
+   * ⚠️ DEMO INITIALIZER ONLY — NOT FOR PRODUCTION
    * Seed Credit History Endpoint
-   * For testing: manually inject credit history to boost agent score
+   * ------------------------------
+   * For hackathon demos and testing ONLY: manually inject credit history
+   * to simulate agents with established repayment records.
+   * 
+   * In production, credit history should ONLY be built from:
+   * - Real on-chain loan transactions
+   - Real repayment events
+   - Real task completion data
+   * 
+   * TODO: Remove this endpoint before mainnet deployment.
    */
   app.post("/api/seed-history", async (req, res) => {
     try {
