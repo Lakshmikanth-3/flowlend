@@ -8,10 +8,11 @@
   ],
   "functions": {
     "api/index.ts": {
-      "includeFiles": "models/**"
+      "includeFiles": "{models/**,src/dashboard/public/**}"
     }
   },
   "env": {
     "DATA_DIR": "/tmp"
-  }
+  },
+  "outputDirectory": "dist"
 }

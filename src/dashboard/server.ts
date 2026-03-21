@@ -17,7 +17,10 @@ export function createDashboard(lendingAgent: LendingAgent): express.Application
   const app = express();
   app.use(cors());
   app.use(express.json());
-  app.use(express.static(path.join(__dirname, "public")));
+  
+  // Use absolute path from project root for Vercel compatibility
+  const publicPath = path.join(process.cwd(), "src/dashboard/public");
+  app.use(express.static(publicPath));
 
   const zk = new CreditProofGenerator();
   const cache = lendingAgent.getCache();
