@@ -72,6 +72,19 @@
       "disburseTxHash": "0xdff8b5ebee2395a99414dcc900447f3adf2a87538fb6ac5600fa0dcc6194daec",
       "repayTxHash": "0x19d0d23eeab145d44d312d3a836bc7a75f35b9375effc8c7c0c37c7dbd864c5c",
       "repaidAt": 1774086024403
+    },
+    "LOAN-1774096076677-C68356": {
+      "loanId": "LOAN-1774096076677-C68356",
+      "agentDid": "did:key:OpenClawAgent-004",
+      "borrowerWallet": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE",
+      "principal": 0.1,
+      "feeAmount": 0.015,
+      "totalRepayment": 0.115,
+      "token": "USDT",
+      "issuedAt": 1774096076677,
+      "dueBy": 1774096256677,
+      "status": "PENDING",
+      "disburseTxHash": "0xcf422f1a5b62289ccc12ea672f93e97d01e36e9d8088fb2861c7a75154b98bfb"
     }
   },
   "creditHistory": {
@@ -118,6 +131,17 @@
       "walletAgeDays": 1,
       "avgLoanSize": 0.1,
       "consecutiveRepayments": 1
+    },
+    "did:key:OpenClawAgent-004": {
+      "agentDid": "did:key:OpenClawAgent-004",
+      "loansTaken": 1,
+      "loansRepaid": 0,
+      "loansLate": 0,
+      "loansDefaulted": 0,
+      "taskSuccessRate": 0.5,
+      "walletAgeDays": 1,
+      "avgLoanSize": 0.1,
+      "consecutiveRepayments": 0
     }
   },
   "mnemonics": {
@@ -135,6 +159,10 @@
     },
     "did:key:OpenClawAgent-003": {
       "mnemonic": "ac2fc8f0b86b9dae49a2884695f6974c:a73d6c436c8d367ccdd15821ea8be49d:4934f5522966d773cf5cd3ed5d8b98f8fce3081c5ad5dab24b12dc7d6f616c674801b1da3317e88e15a0d87124e608eb4120f87bd81d189208246457c23dd46d61233cdbbcbb8414da0696e0579dba",
+      "walletAddr": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE"
+    },
+    "did:key:OpenClawAgent-004": {
+      "mnemonic": "c963a25dabc590cb18ff0ea2d101dbea:2dd8e7dc782272e3b6cd4a1fa3dce344:8052db54b3c8a09c738d6de3cdcd3b0d7e3c5889f18bfcaf48a7b5734ac76887635abdd38c274658fcfab36a55f84d810f16486e63a85640bf84988ec43404411598a478eafc2a7d92715abe42b1ff",
       "walletAddr": "0x0d8f383AE63511e71E005B049d511D46134Ae6fE"
     }
   }
