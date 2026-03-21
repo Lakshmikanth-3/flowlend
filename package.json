@@ -4,6 +4,9 @@
   "description": "Revenue-backed micro-lending protocol for AI agents — built on Tether WDK",
   "main": "dist/index.js",
   "license": "Apache-2.0",
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "build": "tsc",
     "start": "ts-node src/index.ts",
