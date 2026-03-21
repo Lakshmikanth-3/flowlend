@@ -8,7 +8,8 @@
   ],
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{models/**,src/dashboard/public/**}"
+      "includeFiles": "{models/*.onnx,src/dashboard/public/**}",
+      "excludeFiles": "{node_modules/hardhat/**,node_modules/@nomicfoundation/**,node_modules/playwright/**,node_modules/typescript/**,node_modules/ts-node/**}"
     }
   },
   "env": {
