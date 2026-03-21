@@ -19,7 +19,6 @@
     "setup:ml": "python3 scripts/train_credit_model.py"
   },
   "dependencies": {
-    "@nomicfoundation/hardhat-ethers": "^3.0.5",
     "@tetherto/wdk": "^1.0.0-beta.6",
     "@tetherto/wdk-wallet-evm": "^1.0.0-beta.8",
     "axios": "^1.13.6",
@@ -30,17 +29,18 @@
     "ethers": "6.16.0",
     "express": "^4.22.1",
     "groq-sdk": "^1.1.1",
-    "hardhat": "^2.28.6",
     "onnxruntime-node": "^1.24.3",
     "snarkjs": "^0.7.3",
     "uuid": "^9.0.1"
   },
   "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.5",
     "@nomicfoundation/hardhat-toolbox": "^7.0.0",
     "@types/better-sqlite3": "^7.6.8",
     "@types/express": "^4.17.21",
     "@types/node": "^20.11.20",
     "@types/uuid": "^9.0.7",
+    "hardhat": "^2.28.6",
     "jest": "^29.7.0",
     "playwright": "^1.58.2",
     "ts-jest": "^29.1.2",
