@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     "LEDGER_CONTRACT_ADDRESS",
     "USDT_CONTRACT_ADDRESS",
     "AAVE_V3_POOL",
-    "AAVE_V3_USDT_ATOKEN",
+    // "AAVE_V3_USDT_ATOKEN", // Disabled - invalid address on Base Sepolia
     "PORT",
   ];
 
@@ -106,8 +106,8 @@ async function main(): Promise<void> {
   // ── 6. Graceful shutdown ───────────────────────────────────────────────────
   process.on("SIGINT", async () => {
     console.log("\n[FlowLend] Shutting down...");
-    optimizer.stop();
-    await optimizer.withdrawFromAave().catch(() => {});
+    // optimizer.stop();
+    // await optimizer.withdrawFromAave().catch(() => {});
     process.exit(0);
   });
 }

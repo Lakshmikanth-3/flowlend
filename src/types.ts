@@ -94,7 +94,9 @@ export interface DashboardEvent {
     | "LOAN_REPAID"
     | "DEFAULT_TRIGGERED"
     | "YIELD_DEPLOYED"
-    | "YIELD_WITHDRAWN";
+    | "YIELD_WITHDRAWN"
+    | "CLIENT_PAYMENT"
+    | "LOAN_REJECTED";
   timestamp: number;
   data: Record<string, unknown>;
 }

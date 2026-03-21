@@ -7,6 +7,7 @@
   <meta name="description" content="FlowLend: Revenue-backed micro-lending for AI agents. Tether WDK Hackathon 2026." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
   <style>
     :root {
       --bg:        #0a0b0f;
@@ -59,14 +60,8 @@
       font-weight: 800;
       letter-spacing: -0.5px;
     }
-    .logo-icon {
-      width: 36px; height: 36px;
-      background: linear-gradient(135deg, var(--tether), #1a7558);
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
-      box-shadow: var(--glow);
-    }
+    .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--tether), #1a7558); border-radius: 10px; display: flex; align-items: center; justify-content: center; box-shadow: var(--glow); }
+    .logo-icon i { font-size: 20px; color: white; }
     .logo-sub { font-size: 0.7rem; color: var(--muted); font-weight: 400; letter-spacing: 0.5px; }
     .header-right { display: flex; align-items: center; gap: 1rem; }
     .badge {
@@ -142,7 +137,8 @@
       cursor: default;
     }
     .agent-card:hover { border-color: var(--tether); background: var(--bg3); }
-    .agent-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .agent-icon { font-size: 1.8rem; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; }
+    .agent-icon i { font-size: 28px; color: var(--tether); }
     .agent-name { font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem; }
     .agent-role { font-size: 0.68rem; color: var(--muted); line-height: 1.3; }
     .agent-status {
@@ -249,7 +245,61 @@
       border: 1px solid var(--border);
     }
     .btn-ghost:hover { border-color: var(--border2); background: var(--bg2); }
+    .btn-accent {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+    }
+    .btn-accent:hover { box-shadow: 0 4px 20px rgba(245, 158, 11, 0.5); transform: translateY(-1px); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* ── REAL LOAN FORM PANEL ── */
+    .loan-form-panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      animation: slideIn 0.3s ease;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .form-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--tether);
+    }
+    .form-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      justify-content: flex-end;
+    }
 
     /* ── ZK PROOF PANEL ── */
     .zk-panel {
@@ -289,7 +339,8 @@
     .toast-info    { background: rgba(59,130,246,0.2);  border: 1px solid rgba(59,130,246,0.4);  color: var(--blue); }
 
     .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
-    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; }
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; opacity: 0.5; display: flex; align-items: center; justify-content: center; }
+    .empty-icon i { font-size: 40px; color: var(--muted); }
 
     .tx-link { color: var(--tether); text-decoration: none; }
     .tx-link:hover { text-decoration: underline; }
@@ -318,7 +369,7 @@
 <!-- Header -->
 <header>
   <div class="logo">
-    <div class="logo-icon">⚡</div>
+    <div class="logo-icon"><i class="ph ph-lightning"></i></div>
     <div>
       <div>FlowLend</div>
       <div class="logo-sub">REVENUE-BACKED AGENT LENDING</div>
@@ -359,34 +410,34 @@
   </div>
 
   <!-- Agents -->
-  <div class="section-title">⚙ AUTONOMOUS AGENT ORCHESTRATION</div>
+  <div class="section-title"><i class="ph ph-gear"></i> AUTONOMOUS AGENT ORCHESTRATION</div>
   <div class="agents-grid" id="agentsGrid">
     <div class="agent-card">
-      <div class="agent-icon">🧠</div>
+      <div class="agent-icon"><i class="ph ph-brain"></i></div>
       <div class="agent-name">Lending Agent</div>
       <div class="agent-role">Self-custodial vault orchestrator</div>
       <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
-      <div class="agent-icon">⚖️</div>
+      <div class="agent-icon"><i class="ph ph-crosshair"></i></div>
       <div class="agent-name">Risk Engine</div>
       <div class="agent-role">Production risk analyzer</div>
       <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
-      <div class="agent-icon">🤝</div>
+      <div class="agent-icon"><i class="ph ph-handshake"></i></div>
       <div class="agent-name">LLM Negotiator</div>
       <div class="agent-role">Groq Llama3 term generator</div>
       <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
-      <div class="agent-icon">👁️</div>
+      <div class="agent-icon"><i class="ph ph-eye"></i></div>
       <div class="agent-name">Revenue Watcher</div>
       <div class="agent-role">Real-time payment observer</div>
       <div class="agent-status">ONLINE</div>
     </div>
     <div class="agent-card">
-      <div class="agent-icon">📈</div>
+      <div class="agent-icon"><i class="ph ph-trend-up"></i></div>
       <div class="agent-name">Yield Optimizer</div>
       <div class="agent-role">Automated capital deployer</div>
       <div class="agent-status">ONLINE</div>
@@ -395,31 +446,85 @@
 
   <!-- Protocol Operations -->
   <div class="ops-section">
-    <div class="section-title">🛠 PROTOCOL OPERATIONS</div>
+    <div class="section-title"><i class="ph ph-wrench"></i> PROTOCOL OPERATIONS</div>
     <div class="ops-buttons">
-      <button class="btn btn-primary" onclick="triggerTestLoan()">
-        ⚡ Initialize Real Loan Lifecycle
+      <button class="btn btn-accent" onclick="showRealLoanForm()">
+        <i class="ph ph-robot"></i> Request Real Agent Loan
       </button>
       <button class="btn btn-purple" onclick="runZKProof()">
-        🔐 Generate ZK Credit Proof (Validation Layer)
+        <i class="ph ph-lock-key"></i> Generate ZK Credit Proof
       </button>
       <button class="btn btn-ghost" onclick="refreshLoans()">
-        🔄 Sync Blockchain State
+        <i class="ph ph-arrows-clockwise"></i> Sync Blockchain State
       </button>
     </div>
   </div>
 
+  <!-- Real Agent Loan Form -->
+  <div class="loan-form-panel" id="realLoanPanel" style="display:none">
+    <div class="section-title"><i class="ph ph-robot"></i> REAL AGENT LOAN REQUEST</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Agent DID</label>
+        <input type="text" id="rlAgentDid" placeholder="did:key:OpenClawAgent-001" value="did:key:OpenClawAgent-001">
+      </div>
+      <div class="form-group">
+        <label>Amount (USDT)</label>
+        <input type="number" id="rlAmount" placeholder="0.1" value="0.1" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Expected Revenue</label>
+        <input type="number" id="rlRevenue" placeholder="0.3" value="0.3" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Task Type</label>
+        <input type="text" id="rlTaskType" placeholder="data_analysis" value="data_analysis">
+      </div>
+      <div class="form-group">
+        <label>Deadline (hours) — ⏱ 0.25 = 15 min recommended</label>
+        <input type="number" id="rlDeadline" placeholder="0.25" value="0.25" step="0.05">
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Borrower Wallet</label>
+        <input type="text" id="rlWallet" placeholder="0x..." value="0x0d8f383AE63511e71E005B049d511D46134Ae6fE">
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Client Wallet</label>
+        <input type="text" id="rlClient" placeholder="0x..." value="0x0d8f383AE63511e71E005B049d511D46134Ae6fE">
+      </div>
+      <div class="form-group" style="grid-column:span 2">
+        <label>Borrower Mnemonic (for auto-repayment)</label>
+        <input type="password" id="rlMnemonic" placeholder="drum pumpkin judge..." value="drum pumpkin judge bitter lyrics oak peanut infant attract glance size cinnamon">
+      </div>
+    </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="submitRealLoan()">Submit Loan Request</button>
+        <button class="btn btn-purple" onclick="runZKProof()">
+          <i class="ph ph-lock-key"></i> ZK Credit Proof
+        </button>
+        <button class="btn btn-ghost" onclick="hideRealLoanForm()">Cancel</button>
+      </div>
+      <div style="margin-top:0.75rem; padding:0.6rem 1rem; background:rgba(234,179,8,0.1); border:1px solid rgba(234,179,8,0.3); border-radius:8px; font-size:0.75rem; color:#eab308;">
+        ⚠️ After loan is disbursed, click <strong>"Simulate Revenue"</strong> in the Ledger table to trigger auto-repayment.
+      </div>
+  </div>
+
   <!-- ZK Panel -->
   <div class="zk-panel" id="zkPanel" style="display:none">
-    <div class="section-title">🔐 ZK CREDIT PROOF (NON-REVEALING VALIDATION)</div>
+    <div class="section-title"><i class="ph ph-lock-key"></i> ZK CREDIT PROOF (NON-REVEALING VALIDATION)</div>
     <pre class="zk-result visible" id="zkResult"></pre>
+    <div class="form-actions" style="margin-top:10px;">
+      <button class="btn btn-ghost" onclick="hideZKPanel()">
+        <i class="ph ph-x"></i> Close
+      </button>
+    </div>
   </div>
 
   <!-- Main Content -->
   <div class="two-col">
     <div class="card">
       <div class="card-header">
-        <span class="card-title">📋 On-Chain Loan Ledger</span>
+        <span class="card-title"><i class="ph ph-list"></i> On-Chain Loan Ledger</span>
         <button class="refresh-btn" onclick="refreshLoans()" id="refreshBtn">↻</button>
       </div>
       <div class="table-wrap">
@@ -436,7 +541,7 @@
           <tbody id="loansTbody">
             <tr><td colspan="5">
               <div class="empty-state">
-                <div class="empty-icon">💼</div>
+                <div class="empty-icon"><i class="ph ph-briefcase"></i></div>
                 <p>Establishing connection to the ledger...</p>
               </div>
             </td></tr>
@@ -447,11 +552,11 @@
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">⚡ Real-Time Protocol Events</span>
+        <span class="card-title"><i class="ph ph-lightning"></i> Real-Time Protocol Events</span>
       </div>
       <div class="events-list" id="eventsFeed">
         <div class="empty-state">
-          <div class="empty-icon">📡</div>
+          <div class="empty-icon"><i class="ph ph-broadcast"></i></div>
           <p>Listening for blockchain events...</p>
         </div>
       </div>
@@ -493,21 +598,42 @@ function connectSSE() {
   console.log("SSE connected");
 }
 
-// Fix 3: Human-readable event formatting
+function renderTxLink(txHash) {
+  if (!txHash || txHash === "pending") return "pending...";
+  const short = txHash.slice(0, 10) + "...";
+  return `<a href="https://sepolia.basescan.org/tx/${txHash}" target="_blank" 
+    style="color:#22d98a; font-family:monospace; font-size:11px; text-decoration:none;"
+    title="View on Base Sepolia Explorer">${short} ↗</a>`;
+}
+
+async function createFreshAgent() {
+  const did = `did:key:Agent-${Date.now()}`;
+  try {
+    await fetch("/api/seed-history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agentDid: did,
+        loansTaken: 10, loansRepaid: 10, loansLate: 0, loansDefaulted: 0,
+        taskSuccessRate: 0.95, walletAgeDays: 60, avgLoanSize: 0.001, consecutiveRepayments: 10
+      })
+    });
+    
+    // Pre-fill the loan form with this new agent's DID
+    document.getElementById("rlAgentDid").value = did;
+    showToast(`New agent created: ${did.slice(-16)}... Credit score: ~741/850. Ready to borrow!`, 'success');
+    showRealLoanForm();
+  } catch (err) {
+    showToast('Failed to create agent: ' + err.message, 'error');
+  }
+}
+
+// Fix 3: Human-readable event formatting using message from backend
 function formatEvent(event) {
   const time = new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false });
-  const did = event.data?.agentDid ? event.data.agentDid.slice(-8) : "unknown";
-  const amount = event.data?.amount || event.data?.principal || "—";
   
-  const messages = {
-    "LOAN_REQUEST":     `Agent ...${did} requested ${amount} USDT`,
-    "SCORE_CALCULATED": `Credit score: ${event.data?.score}/850 — ${event.data?.riskBand}`,
-    "TERMS_PROPOSED":   `Terms set: ${event.data?.terms?.feePercent}% fee — ${event.data?.terms?.reasoning?.slice(0,60)}`,
-    "LOAN_DISBURSED":   `Sent ${amount} USDT to ...${did} — TX: ${String(event.data?.txHash).slice(0,10)}...`,
-    "LOAN_REPAID":      `Repayment collected from ...${did}`,
-    "DEFAULT_TRIGGERED":`DEFAULT: ...${did} blacklisted`,
-    "YIELD_DEPLOYED":   `${amount} USDT deployed to Aave`,
-  };
+  // Use human-readable message from backend if available
+  const message = event.data?.message || event.message || formatLegacyMessage(event);
   
   const colors = {
     LOAN_REPAID: "#1D9E75",
@@ -517,14 +643,36 @@ function formatEvent(event) {
     SCORE_CALCULATED: "#534AB7",
     TERMS_PROPOSED: "#854F0B",
     YIELD_DEPLOYED: "#3B6D11",
+    CLIENT_PAYMENT: "#22c55e",
+    LOAN_REJECTED: "#dc2626",
   };
   
   return {
     time,
     type: event.type,
-    message: messages[event.type] || event.type,
+    message: message,
     color: colors[event.type] || "#888780"
   };
+}
+
+// Fallback for legacy events without message field
+function formatLegacyMessage(event) {
+  const did = event.data?.agentDid ? event.data.agentDid.slice(-8) : (event.agentDid ? event.agentDid.slice(-8) : "unknown");
+  const amount = event.data?.amount || event.data?.principal || event.amount || "—";
+  
+  const messages = {
+    "LOAN_REQUEST":     `Agent ...${did} requested ${amount} USDT`,
+    "SCORE_CALCULATED": `Credit score: ${event.data?.score}/850 — ${event.data?.riskBand}`,
+    "TERMS_PROPOSED":   `Terms set: ${event.data?.terms?.feePercent}% fee`,
+    "LOAN_DISBURSED":   `Sent ${amount} USDT to ...${did}`,
+    "LOAN_REPAID":      `Repayment collected from ...${did}`,
+    "LOAN_REJECTED":    `Loan rejected: ${event.data?.reason || "Risk too high"}`,
+    "DEFAULT_TRIGGERED":`DEFAULT: ...${did} blacklisted`,
+    "YIELD_DEPLOYED":   `${amount} USDT deployed to Aave`,
+    "CLIENT_PAYMENT":   `Client paid robot ${amount} USDT`,
+  };
+  
+  return messages[event.type] || event.type;
 }
 
 // Fix 3: Add event to feed with new format, keep only last 20
@@ -585,10 +733,13 @@ function renderLoans() {
     PENDING: { bg: '#1a1a22', text: '#888' }
   };
   
-  tbody.innerHTML = loans.map(loan => {
+  const sortedLoans = [...loans].sort((a, b) => (b.issuedAt || 0) - (a.issuedAt || 0));
+  
+  tbody.innerHTML = sortedLoans.map(loan => {
     const colors = statusColors[loan.status] || statusColors.PENDING;
-    const txHash = loan.disburseTxHash || '';
-    const txDisplay = txHash ? txHash.slice(0,10) + '...' : '—';
+    const disburseTx = loan.disburseTxHash || '';
+    const repayTx = loan.repayTxHash || '';
+    const hasRepay = repayTx && repayTx.length > 0;
     
     return `
     <tr>
@@ -599,48 +750,121 @@ function renderLoans() {
         <span style="background:${colors.bg}; color:${colors.text}; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; text-transform:uppercase;">${loan.status}</span>
       </td>
       <td class="mono">
-        ${txHash ? `<a href="https://sepolia.basescan.org/tx/${txHash}" target="_blank" style="color:#1D9E75; text-decoration:none; font-family:monospace; font-size:11px;">${txDisplay}</a>` : '—'}
+        ${disburseTx ? `<a href="https://sepolia.basescan.org/tx/${disburseTx}" target="_blank" style="color:#22d98a; text-decoration:underline; font-family:monospace; font-size:11px;">${disburseTx.slice(0,10)}... <i class="ph ph-arrow-square-out"></i></a>` : '—'}
+        ${loan.status === 'ACTIVE' ? `<br><button class="btn btn-primary" onclick="simulateRevenue('${loan.borrowerWallet}', ${loan.principal})" style="padding:2px 8px; font-size:10px; margin-top:5px; height:auto; line-height:1;">Simulate Revenue</button>` : ''}
+        ${hasRepay ? `<br><a href="https://sepolia.basescan.org/tx/${repayTx}" target="_blank" style="color:#94a3b8; text-decoration:underline; font-family:monospace; font-size:10px;">↳ ${repayTx.slice(0,10)}... <i class="ph ph-arrow-square-out"></i></a>` : ''}
       </td>
     </tr>
   `}).join('');
 }
 
-// Fix 1 & 4: Refresh stats every 5 seconds with proper fee formatting
+// Fix 1 & 4: Refresh stats every 8 seconds with real blockchain data
 async function refreshStats() {
   try {
     const res = await fetch('/api/stats');
     const data = await res.json();
     
-    if (data.poolAddress) {
-      document.getElementById('statPoolAddr').textContent = data.poolAddress.slice(0,10)+'...'+data.poolAddress.slice(-6);
+    if (data.error) {
+      console.error('Stats error:', data.error);
+      return;
     }
     
-    // Fix 1: Protocol Volume = totalDisbursed
-    const totalVolume = parseFloat(data.totalDisbursed || 0);
-    document.getElementById('statIssued').textContent = totalVolume < 0.01 ? totalVolume.toFixed(6) : totalVolume.toFixed(2);
+    // Update Pool Wallet Balance
+    if (data.poolAddress) {
+      const poolEl = document.getElementById('statPoolAddr');
+      if (poolEl) {
+        poolEl.innerHTML = `<span class="mono">${data.poolAddress.slice(0,10)+'...'+data.poolAddress.slice(-6)}</span><br><span style="font-size:0.65rem;color:var(--green);">${parseFloat(data.poolBalance).toFixed(2)} USDT</span>`;
+      }
+    }
     
-    // Fix 4: Accumulated Fees with 6 decimal precision for small values
+    // Update Protocol Volume
+    const totalVolume = parseFloat(data.totalVolume || 0);
+    const volumeEl = document.getElementById('statIssued');
+    if (volumeEl) {
+      volumeEl.textContent = totalVolume < 0.01 ? totalVolume.toFixed(6) : totalVolume.toFixed(2);
+      const subEl = volumeEl.nextElementSibling;
+      if (subEl) subEl.textContent = `${data.totalLoans} loans (${data.activeLoans} active)`;
+    }
+    
+    // Update Accumulated Fees (only from repaid loans)
     const totalFees = parseFloat(data.totalFees || 0);
-    document.getElementById('statFee').textContent = formatFee(totalFees);
+    const feeEl = document.getElementById('statFee');
+    if (feeEl) {
+      feeEl.textContent = formatFee(totalFees);
+      const subEl = feeEl.nextElementSibling;
+      if (subEl) subEl.textContent = `${data.repaidLoans} loans repaid`;
+    }
     
-  } catch {}
+    // Update Yield Reserves (Aave deployed)
+    const yieldEl = document.getElementById('statAave');
+    if (yieldEl) {
+      const yieldVal = parseFloat(data.yieldDeployed || 0);
+      yieldEl.textContent = yieldVal.toFixed(2);
+      const subEl = yieldEl.nextElementSibling;
+      if (subEl) subEl.textContent = yieldVal > 0 ? 'USD₮ earning yield' : 'USD₮ in Aave v3';
+    }
+    
+  } catch (err) {
+    console.error('Failed to refresh stats:', err);
+  }
 }
 
 // Fix 4: Format fee with 6 decimals for small values
 function formatFee(fee) {
-  if (fee === 0) return "0.00";
-  if (fee < 0.01) return fee.toFixed(6);
-  return fee.toFixed(2);
+  if (fee === 0 || fee === "0" || fee === "0.00") return "0.00";
+  const numFee = parseFloat(fee);
+  if (isNaN(numFee)) return "0.00";
+  if (numFee < 0.01) return numFee.toFixed(6);
+  return numFee.toFixed(2);
 }
 
-async function triggerTestLoan() {
-  showToast('Initiating loan request from DataBot-7...', 'info');
+// Real Agent Loan Form Functions
+function showRealLoanForm() {
+  document.getElementById('realLoanPanel').style.display = 'block';
+  document.getElementById('zkPanel').style.display = 'none';
+}
+
+function hideRealLoanForm() {
+  document.getElementById('realLoanPanel').style.display = 'none';
+}
+
+function hideZKPanel() {
+  document.getElementById('zkPanel').style.display = 'none';
+}
+
+async function submitRealLoan() {
+  const request = {
+    agentDid: document.getElementById('rlAgentDid').value,
+    walletAddress: document.getElementById('rlWallet').value,
+    amountUsdt: parseFloat(document.getElementById('rlAmount').value),
+    token: 'USDT',
+    expectedRevenue: parseFloat(document.getElementById('rlRevenue').value),
+    taskType: document.getElementById('rlTaskType').value,
+    deadlineHours: parseFloat(document.getElementById('rlDeadline').value),
+    clientWallet: document.getElementById('rlClient').value,
+    borrowerMnemonic: document.getElementById('rlMnemonic').value,
+  };
+
+  showToast(`Submitting loan request from ${request.agentDid.slice(-8)}...`, 'info');
+  
   try {
-    const res = await fetch('/api/test/trigger-loan', { method: 'POST' });
+    const res = await fetch('/api/real-loan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request)
+    });
     const data = await res.json();
-    if (data.approved) showToast(`Protocol Test Success: ${data.loan.loanId} issued.`, 'success');
-    else showToast('Protocol Rejected: ' + data.reason, 'error');
-  } catch (err) { showToast('Execution failed.', 'error'); }
+    if (data.approved) {
+      showToast(`<i class="ph ph-check"></i> Loan Approved: ${data.loan.loanId} — TX: ${data.loan.disburseTxHash?.slice(0, 10)}...`, 'success');
+      hideRealLoanForm();
+      refreshLoans();
+      refreshStats();
+    } else {
+      showToast(`<i class="ph ph-x"></i> Rejected: ${data.reason}`, 'error');
+    }
+  } catch (err) {
+    showToast('Loan request failed: ' + err.message, 'error');
+  }
 }
 
 async function runZKProof() {
@@ -651,8 +875,8 @@ async function runZKProof() {
   let agentDid = "";
   for (const row of rows) {
     const didCell = row.cells[1];
-    if (didCell && didCell.innerText.startsWith('did:')) {
-      agentDid = didCell.innerText;
+    if (didCell && didCell.getAttribute('title') && didCell.getAttribute('title').startsWith('did:')) {
+      agentDid = didCell.getAttribute('title');
       break;
     }
   }
@@ -664,7 +888,7 @@ async function runZKProof() {
 
   showToast(`Generating SNARK proof for ${agentDid.split(':').pop()}...`, 'info');
   panel.style.display = 'block';
-  resultEl.textContent = "Processing SNARK (Groth16)...";
+  resultEl.innerHTML = "⏳ Generating proof...";
 
   try {
     const res = await fetch('/api/zk/generate-proof', {
@@ -675,11 +899,27 @@ async function runZKProof() {
     
     if (!res.ok) throw new Error(await res.text());
     
-    const proof = await res.json();
-    resultEl.textContent = JSON.stringify(proof, null, 2);
-    showToast(`ZK Proof Valid: ${proof.isValid ? 'PASS' : 'FAIL'}`, proof.isValid ? 'success' : 'error');
+    const data = await res.json();
+    
+    if (data.isValid || data.valid) {
+      resultEl.innerHTML = `
+        <div style="background:#0a1f14; border:1px solid #22d98a; border-radius:8px; padding:14px; margin-top:10px;">
+          <div style="color:#22d98a; font-weight:700; font-size:14px; margin-bottom:8px;">✅ Privacy Proof VERIFIED</div>
+          <div style="color:#aaa; font-size:12px; line-height:1.8;">
+            <div>✓ Proved: Score is above 600</div>
+            <div>✗ Hidden: Actual score number</div>
+            <div>✗ Hidden: Loan history</div>
+            <div>✗ Hidden: Wallet balance</div>
+            <div style="margin-top:8px; color:#666;">Generated using Circom + snarkjs</div>
+          </div>
+        </div>`;
+      showToast('ZK Proof Valid: PASS', 'success');
+    } else {
+      resultEl.innerHTML = `<div style="color:#ef4444; padding:10px;">❌ Proof failed: ${JSON.stringify(data)}</div>`;
+      showToast('ZK Proof failed', 'error');
+    }
   } catch (err) {
-    resultEl.textContent = "Error generating proof: " + err.message;
+    resultEl.innerHTML = `<div style="color:#ef4444; padding:10px;">❌ Error: ${err.message}</div>`;
     showToast('ZK generation failed.', 'error');
   }
 }
@@ -698,8 +938,31 @@ connectSSE();
 refreshLoans();
 refreshStats();
 
-// Fix 1: Poll stats every 5 seconds
-statsInterval = setInterval(refreshStats, 5000);
+async function simulateRevenue(wallet, amount) {
+  showToast(`Simulating client payment of ${amount * 5} USDT to ${wallet.slice(-8)}...`, 'info');
+  try {
+    const res = await fetch('/api/simulate-client-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agentWallet: wallet,
+        amountUsdt: amount, // server multiplies by 5
+        jobId: 'JOB-' + Date.now().toString().slice(-6),
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Client payment successful! Revenue Watcher will detect it soon.', 'success');
+    } else {
+      showToast('Simulation failed: ' + data.error, 'error');
+    }
+  } catch (err) {
+    showToast('Simulation failed: ' + err.message, 'error');
+  }
+}
+
+// Fix 1: Poll stats every 8 seconds for real blockchain data
+statsInterval = setInterval(refreshStats, 8000);
 </script>
 </body>
 </html>

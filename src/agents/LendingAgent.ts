@@ -11,6 +11,26 @@ import { LocalCache } from "../storage/LocalCache";
 import { OnChainLedger } from "../storage/OnChainLedger";
 import { EventEmitter } from "events";
 
+// Helper to create human-readable event messages
+function createEvent(type: DashboardEvent['type'], data: any): DashboardEvent {
+  const messages: Record<string, string> = {
+    LOAN_REQUEST: `🤖 Robot ${data.agentDid?.slice(-8)} asked to borrow ${data.amountUsdt} USDT`,
+    SCORE_CALCULATED: `📊 Trust score: ${data.score}/850 — ${data.riskBand} risk. ${data.score >= (parseInt(process.env.MIN_CREDIT_SCORE || "300")) ? "✅ Eligible for loan." : "❌ Rejected — score too low."}`,
+    TERMS_PROPOSED: `📋 Interest rate set: ${data.terms?.feePercent}% fee by AI negotiator`,
+    LOAN_DISBURSED: `💸 Sent ${data.amount} USDT to robot. TX on blockchain ✓`,
+    LOAN_REPAID: `✅ Repayment collected automatically. Loan closed!`,
+    DEFAULT_TRIGGERED: `⚠️ Robot missed deadline. Blacklisted on-chain.`,
+    YIELD_DEPLOYED: `🏦 ${data.amount} USDT earning interest in Aave`,
+    CLIENT_PAYMENT: `💰 Client paid robot ${data.amount} USDT. Auto-repayment will fire in ~15s`,
+    LOAN_REJECTED: `❌ Loan rejected by AI: ${data.reason || "Risk too high for current credit profile"}`,
+  };
+  return {
+    type,
+    timestamp: Date.now(),
+    data: { ...data, message: messages[type] || type },
+  };
+}
+
 export class LendingAgent extends EventEmitter {
   private wdk: WDKManager;
   private oracle: CreditOracle;
@@ -41,20 +61,20 @@ export class LendingAgent extends EventEmitter {
     this.ledger = ledger;
 
     this.watcher.on("repaid", (data) => {
-      this.emit("event", { type: "LOAN_REPAID", timestamp: Date.now(), data } as unknown as DashboardEvent);
-      this.optimizer.evaluate(this.cache.getActiveLoans().length, 0);
+      this.emit("event", createEvent("LOAN_REPAID", data));
+      this.optimizer?.evaluate(this.cache.getActiveLoans().length, 0);
     });
 
     this.watcher.on("default", (data) => {
       this.handleDefaultLoss(data.principalLost);
-      this.emit("event", { type: "DEFAULT_TRIGGERED", timestamp: Date.now(), data } as unknown as DashboardEvent);
+      this.emit("event", createEvent("DEFAULT_TRIGGERED", data));
     });
   }
 
   async init(): Promise<void> {
     this.poolAddress = await this.wdk.initPoolWallet();
     await this.oracle.init();
-    this.optimizer.start();
+    this.optimizer?.start();
     console.log("[LendingAgent] FlowLend live. Pool:", this.poolAddress);
   }
 
@@ -63,17 +83,16 @@ export class LendingAgent extends EventEmitter {
   ): Promise<{ approved: boolean; loan?: LoanRecord; terms?: LoanTerms; reason?: string }> {
     console.log(`\n[LendingAgent] ─── Loan request: ${request.agentDid} ───`);
 
-    this.emit("event", { type: "LOAN_REQUEST", timestamp: Date.now(), data: request } as unknown as DashboardEvent);
+    // Validate DID format
+    if (!request.agentDid.startsWith("did:key:")) {
+      return { approved: false, reason: "Invalid agent DID format. Must start with did:key:" };
+    }
+
+    this.emit("event", createEvent("LOAN_REQUEST", request));
     
     // Enroll for autonomous collection if mnemonic provided
     if (request.borrowerMnemonic) {
       this.cache.saveBorrowerMnemonic(request.agentDid, request.borrowerMnemonic, request.walletAddress);
-    } else if (
-      request.walletAddress.toLowerCase() === process.env.BORROWER_TEST_WALLET?.toLowerCase() && 
-      process.env.BORROWER_TEST_MNEMONIC
-    ) {
-      console.log(`[LendingAgent] Auto-linking TEST_MNEMONIC for DID ${request.agentDid}`);
-      this.cache.saveBorrowerMnemonic(request.agentDid, process.env.BORROWER_TEST_MNEMONIC, request.walletAddress);
     }
 
     // Validation
@@ -85,11 +104,7 @@ export class LendingAgent extends EventEmitter {
     // Credit check
     const credit: CreditResult = await this.oracle.scoreAgent(request.agentDid);
 
-    this.emit("event", {
-      type: "SCORE_CALCULATED",
-      timestamp: Date.now(),
-      data: { agentDid: request.agentDid, score: credit.score, riskBand: credit.riskBand },
-    } as unknown as DashboardEvent);
+    this.emit("event", createEvent("SCORE_CALCULATED", { agentDid: request.agentDid, score: credit.score, riskBand: credit.riskBand }));
 
     if (credit.riskBand === "BLACKLISTED") {
       const isDefault = (await this.cache.getCreditHistory(request.agentDid))?.loansDefaulted || 0;
@@ -107,16 +122,15 @@ export class LendingAgent extends EventEmitter {
     }
 
     // LLM term negotiation
-    await this.optimizer.withdrawFromAave();
+    await this.optimizer?.withdrawFromAave();
 
     const terms = await this.negotiator.proposeTerms(request, credit);
-    if (!terms) return { approved: false, reason: "Loan rejected by LLM Negotiator" };
+    if (!terms) {
+      this.emit("event", createEvent("LOAN_REJECTED", { agentDid: request.agentDid, reason: "LLM Negotiator rejected due to high risk or invalid terms", score: credit.score, riskBand: credit.riskBand }));
+      return { approved: false, reason: "Loan rejected by LLM Negotiator" };
+    }
 
-    this.emit("event", {
-      type: "TERMS_PROPOSED",
-      timestamp: Date.now(),
-      data: { terms, reasoning: terms.reasoning },
-    } as unknown as DashboardEvent);
+    this.emit("event", createEvent("TERMS_PROPOSED", { terms, reasoning: terms.reasoning }));
 
     // WDK disbursement
     const txHash = await this.wdk.sendFromPool(
@@ -125,11 +139,7 @@ export class LendingAgent extends EventEmitter {
       terms.token
     );
 
-    this.emit("event", {
-      type: "LOAN_DISBURSED",
-      timestamp: Date.now(),
-      data: { txHash, amount: terms.principal, to: request.walletAddress },
-    } as unknown as DashboardEvent);
+    this.emit("event", createEvent("LOAN_DISBURSED", { txHash, amount: terms.principal, to: request.walletAddress }));
 
     // Create loan record
     const now = Date.now();
@@ -183,6 +193,8 @@ export class LendingAgent extends EventEmitter {
   }
 
   getActiveLoans(): LoanRecord[] { return this.cache.getActiveLoans(); }
+  getAllLoans(): LoanRecord[] { return this.cache.getAllLoans(); }
+  getCache(): LocalCache { return this.cache; }
   getLoanCount(): number { 
     // Get total loan count from cache (all loans, not just active)
     const allLoans = (this.cache as any).data?.loans || {};
@@ -190,4 +202,18 @@ export class LendingAgent extends EventEmitter {
   }
   getPoolAddress(): string { return this.poolAddress; }
   getRiskReserveBalance(): number { return this.riskReserveBalance; }
+  getAaveBalance(): number { return this.optimizer?.getDeployedAmount() || 0; }
+
+  /**
+   * Simulate a client payment to a robot for demo/testing.
+   * Emits CLIENT_PAYMENT event for dashboard visibility.
+   */
+  simulateClientPayment(agentDid: string, amount: number): void {
+    this.emit("event", createEvent("CLIENT_PAYMENT", { 
+      agentDid, 
+      amount,
+      message: `💰 Client paid robot ${amount} USDT. Auto-repayment will fire in ~15s`
+    }));
+    console.log(`[LendingAgent] Simulated client payment: ${amount} USDT to ${agentDid}`);
+  }
 }

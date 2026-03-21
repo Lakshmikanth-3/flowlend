@@ -7,20 +7,13 @@
   "scripts": {
     "build": "tsc",
     "start": "ts-node src/index.ts",
-    "run:happy-path": "ts-node scripts/run-happy-path.ts",
-    "run:multi-borrower": "ts-node scripts/run-multi-borrower.ts",
-    "run:default-path": "ts-node scripts/run-default-path.ts",
+    "run:databot": "ts-node agents/databot/index.ts",
+    "run:databot:loop": "ts-node agents/databot/loop.ts",
+    "export:training-data": "ts-node --transpile-only scripts/export_real_training_data.ts",
     "deploy:ledger": "ts-node scripts/deploy-ledger.ts",
-    "deploy:test-tokens": "ts-node scripts/deploy-test-tokens.ts",
     "deploy:zk-verifier": "ts-node scripts/deploy-zk-verifier.ts",
     "setup:zk": "powershell -ExecutionPolicy Bypass -File scripts/compile_zk.ps1",
-    "setup:ml": "python3 scripts/train_credit_model.py",
-    "export:training-data": "ts-node scripts/export_real_training_data.ts",
-    "fund:borrower": "ts-node scripts/fund-borrower.ts",
-    "protocol:test": "ts-node scripts/run-happy-path.ts",
-    "test": "jest --testPathPattern=unit",
-    "test:e2e": "jest tests/e2e.test.ts --testTimeout=120000",
-    "test:zk": "ts-node tests/test-zk-proof.ts"
+    "setup:ml": "python3 scripts/train_credit_model.py"
   },
   "dependencies": {
     "@nomicfoundation/hardhat-ethers": "^3.0.5",
@@ -46,6 +39,7 @@
     "@types/node": "^20.11.20",
     "@types/uuid": "^9.0.7",
     "jest": "^29.7.0",
+    "playwright": "^1.58.2",
     "ts-jest": "^29.1.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.3.3"

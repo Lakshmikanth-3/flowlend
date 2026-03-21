@@ -109,61 +109,23 @@ export class YieldOptimizer extends EventEmitter {
 
   /**
    * Deploy USDT to Aave v3 supply pool.
-   * Real Aave contract calls: approve → supply.
    */
   async deployToAave(amount: number): Promise<void> {
     const usdtAddress = process.env.USDT_CONTRACT_ADDRESS!;
     const poolAddress = this.poolSigner.address;
+    const supplyUnits = ethers.parseUnits(amount.toFixed(6), 6);
 
-    const amountUnits = ethers.parseUnits(amount.toFixed(6), 6);
-
-    // Step 1: Approve Aave pool to spend USDT
-    const currentAllowance = await this.usdtToken.allowance(
-      poolAddress,
-      await this.aavePool.getAddress()
-    );
-
-    if (currentAllowance < amountUnits) {
-      console.log(`[YieldOptimizer] Approving Aave to spend ${amount} USDT...`);
-      let tx;
-      if (this.nonceProvider) {
-        const { nonce, release } = await this.nonceProvider.getNextPoolNonce();
-        try {
-          tx = await this.usdtToken.approve(
-            await this.aavePool.getAddress(),
-            amountUnits,
-            { nonce }
-          );
-          const receipt = await tx.wait();
-          if (!receipt || receipt.status === 0) {
-            throw new Error("[YieldOptimizer] Aave USDT approval transaction failed");
-          }
-        } finally {
-          release();
-        }
-      } else {
-        tx = await this.usdtToken.approve(
-          await this.aavePool.getAddress(),
-          amountUnits
-        );
-        const receipt = await tx.wait();
-        if (!receipt || receipt.status === 0) {
-          throw new Error("[YieldOptimizer] Aave USDT approval transaction failed");
-        }
-      }
-    }
-
-    // Step 2: Supply USDT to Aave
     console.log(`[YieldOptimizer] Supplying ${amount} USDT to Aave v3...`);
+
     let receipt;
     if (this.nonceProvider) {
       const { nonce, release } = await this.nonceProvider.getNextPoolNonce();
       try {
         const supplyTx = await this.aavePool.supply(
           usdtAddress,
-          amountUnits,
+          supplyUnits,
           poolAddress,
-          0, // referral code
+          0,
           { nonce }
         );
         receipt = await supplyTx.wait();
@@ -173,7 +135,7 @@ export class YieldOptimizer extends EventEmitter {
     } else {
       const supplyTx = await this.aavePool.supply(
         usdtAddress,
-        amountUnits,
+        supplyUnits,
         poolAddress,
         0
       );
@@ -185,12 +147,16 @@ export class YieldOptimizer extends EventEmitter {
     }
 
     this.deployedAmount = amount;
-    console.log(`[YieldOptimizer] ${amount} USDT supplied to Aave. TX: ${receipt.hash}`);
+
+    console.log(
+      `[YieldOptimizer] ${amount} USDT supplied to Aave. TX: ${receipt.hash}`
+    );
 
     this.emit("deployed", {
       amount,
       protocol: "Aave v3",
       txHash: receipt.hash,
+      message: `🏦 ${amount} USDT earning interest in Aave`
     });
   }
 

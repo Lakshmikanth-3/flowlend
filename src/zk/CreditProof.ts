@@ -1,6 +1,7 @@
 import * as snarkjs from "snarkjs";
 import * as fs from "fs";
 import * as path from "path";
+import * as crypto from "crypto";
 import { ZKCreditProof } from "../types";
 
 /**
@@ -69,8 +70,8 @@ export class CreditProofGenerator {
       throw new Error(`[ZK] Invalid threshold: ${threshold}. Must be 0–1023`);
     }
 
-    // Generate a cryptographically random salt to prevent replay attacks
-    const salt = Math.floor(Math.random() * 2 ** 31);
+    // Generate a cryptographically random salt using crypto.randomBytes for security
+    const salt = crypto.randomBytes(4).readUInt32BE(0) % (2 ** 31);
 
     const inputs = {
       credit_score: creditScore,

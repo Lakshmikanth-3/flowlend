@@ -119,8 +119,12 @@ export class WDKManager {
         if (!receipt || receipt.status === 0) throw new Error("TX failed or reverted");
         return receipt.hash;
       } catch (err: any) {
-        console.warn(`[WDK] Disbursement failed for ${toAddress} at nonce ${nonce}: ${err.message}`);
-        this.pendingNonce = null; // Re-sync on next call
+        // SELF-HEALING: If nonce is stale, clear cache so next TX re-syncs
+        if (err.message.includes("nonce too low") || err.code === "NONCE_EXPIRED") {
+          console.warn(`[WDK] Nonce mismatch detected at ${nonce}. Resetting nonce cache.`);
+          this.pendingNonce = null; 
+        }
+        console.warn(`[WDK] Disbursement failed for ${toAddress}: ${err.message}`);
         throw err;
       }
     } finally {
@@ -169,7 +173,8 @@ export class WDKManager {
     }
     const poolAddress = await this.initPoolWallet();
     const tokenAddress = this.getTokenAddress(token);
-    const amountUnits = ethers.parseUnits(amount.toFixed(2), 6);
+    // Use full precision - toFixed(6) ensures we keep all 6 decimal places for USDT
+    const amountUnits = ethers.parseUnits(amount.toFixed(6), 6);
     const validatedPoolAddress = ethers.getAddress(poolAddress);
 
     console.log(`[WDK] Repayment context:`, { poolAddress, validatedPoolAddress, tokenAddress, amountUnits: amountUnits.toString() });
@@ -203,11 +208,18 @@ export class WDKManager {
     
     console.log(`[WDK] Executing repayment transfer: ${amountUnits} to ${validatedPoolAddress}`);
     
-    const tx = await contract.transfer(validatedPoolAddress, amountUnits);
-    const receipt = await tx.wait();
-    
-    if (!receipt || receipt.status === 0) throw new Error("Repayment TX failed or reverted");
-    return receipt.hash;
+    try {
+      const tx = await contract.transfer(validatedPoolAddress, amountUnits);
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) throw new Error("Repayment TX failed or reverted");
+      return receipt.hash;
+    } catch (repayErr: any) {
+      if (repayErr.message.includes("nonce too low") || repayErr.code === "NONCE_EXPIRED") {
+        console.warn(`[WDK] Repayment nonce clash. Clearing protocol nonces.`);
+        this.pendingNonce = null;
+      }
+      throw repayErr;
+    }
   }
 
   async pollBalance(walletAddress: string, token: TokenType): Promise<number> {

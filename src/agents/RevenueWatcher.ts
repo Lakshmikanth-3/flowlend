@@ -68,36 +68,8 @@ export class RevenueWatcher extends EventEmitter {
     );
 
     const tokenAddress = this.wdk.getTokenAddress(loan.token);
-    const tokenContract = new ethers.Contract(
-      tokenAddress,
-      ERC20_ABI,
-      this.provider
-    );
 
-    // Strategy 1: Real-time event listener on ERC-20 Transfer events
-    const transferFilter = tokenContract.filters.Transfer(
-      null,               // from: any sender
-      loan.borrowerWallet // to: the borrower wallet
-    );
-
-    tokenContract.on(transferFilter, async (from, to, value) => {
-      const received = parseFloat(ethers.formatUnits(value, 6));
-      console.log(
-        `[RevenueWatcher] Transfer detected! ${received} ${loan.token} ` +
-        `arrived at ${loan.borrowerWallet} from ${from}`
-      );
-
-      const currentBalance = await this.wdk.pollBalance(
-        loan.borrowerWallet,
-        loan.token
-      );
-
-      if (currentBalance >= loan.totalRepayment) {
-        await this.triggerRepayment(loan);
-      }
-    });
-
-    // Strategy 2: Consensus polling reinforcement
+    // Polling-based balance checking (reliable, no filter expiration issues)
     const pollTimer = setInterval(async () => {
       try {
         const currentLoan = this.cache.getLoan(loan.loanId);
@@ -131,14 +103,13 @@ export class RevenueWatcher extends EventEmitter {
       }, msUntilDeadline + 5000);
     }
 
-    this.activeWatchers.set(loan.loanId, { pollTimer, contract: tokenContract });
+    this.activeWatchers.set(loan.loanId, { pollTimer, contract: null as any });
   }
 
   stopWatching(loanId: string): void {
     const watcher = this.activeWatchers.get(loanId);
     if (watcher) {
       clearInterval(watcher.pollTimer);
-      watcher.contract.removeAllListeners();
       this.activeWatchers.delete(loanId);
       console.log(`[RevenueWatcher] Stopped watching ${loanId}`);
     }
@@ -198,7 +169,15 @@ export class RevenueWatcher extends EventEmitter {
           `TX: ${txHash} Late: ${isLate}`
         );
 
-        this.emit("repaid", { loanId: loan.loanId, agentDid: loan.agentDid, txHash, isLate, repaidAt });
+        this.emit("repaid", { 
+          loanId: loan.loanId, 
+          agentDid: loan.agentDid, 
+          txHash, 
+          isLate, 
+          repaidAt,
+          amount: loan.totalRepayment,
+          message: `✅ Robot repaid ${loan.totalRepayment} USDT. Loan ${loan.loanId.slice(-8)} closed!`
+        });
         return;
 
       } catch (err: any) {
@@ -273,6 +252,7 @@ export class RevenueWatcher extends EventEmitter {
       loanId: loan.loanId,
       agentDid: loan.agentDid,
       principalLost: loan.totalRepayment,
+      message: `⚠️ Robot ${loan.agentDid.slice(-8)} missed deadline. Loan ${loan.loanId.slice(-8)} defaulted and blacklisted.`
     });
   }
 }
