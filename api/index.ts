@@ -1,15 +1,15 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { WDKManager } from "../src/wdk/WDKManager";
-import { LocalCache } from "../src/storage/LocalCache";
-import { OnChainLedger } from "../src/storage/OnChainLedger";
-import { CreditOracle } from "../src/agents/CreditOracle";
-import { LLMNegotiator } from "../src/agents/LLMNegotiator";
-import { RevenueWatcher } from "../src/agents/RevenueWatcher";
-import { YieldOptimizer } from "../src/agents/YieldOptimizer";
-import { LendingAgent } from "../src/agents/LendingAgent";
-import { createDashboard } from "../src/dashboard/server";
+import { WDKManager } from "../src/wdk/WDKManager.js";
+import { LocalCache } from "../src/storage/LocalCache.js";
+import { OnChainLedger } from "../src/storage/OnChainLedger.js";
+import { CreditOracle } from "../src/agents/CreditOracle.js";
+import { LLMNegotiator } from "../src/agents/LLMNegotiator.js";
+import { RevenueWatcher } from "../src/agents/RevenueWatcher.js";
+import { YieldOptimizer } from "../src/agents/YieldOptimizer.js";
+import { LendingAgent } from "../src/agents/LendingAgent.js";
+import { createDashboard } from "../src/dashboard/server.js";
 
 let app: any = null;
 
