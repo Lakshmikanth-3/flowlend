@@ -1,6 +1,7 @@
 {
   "name": "flowlend",
   "version": "1.0.0",
+  "type": "module",
   "description": "Revenue-backed micro-lending protocol for AI agents — built on Tether WDK",
   "main": "dist/index.js",
   "license": "Apache-2.0",
