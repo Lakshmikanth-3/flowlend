@@ -14,26 +14,45 @@ import { createDashboard } from "../src/dashboard/server";
 let app: any = null;
 
 export default async function handler(req: any, res: any) {
-  if (!app) {
-    console.log("[Vercel] Cold start initialization...");
-    const wdk = new WDKManager();
-    const cache = new LocalCache();
-    const poolPrivateKey = await wdk.getPoolPrivateKey();
-    const ledger = new OnChainLedger(poolPrivateKey, wdk.getProvider(), wdk);
+  try {
+    if (!app) {
+      console.log("[Vercel] Cold start initialization...");
+      
+      // 1. Check Env Vars
+      if (!process.env.WDK_MNEMONIC) {
+        throw new Error("Missing WDK_MNEMONIC in environment variables.");
+      }
+      
+      console.log("[Vercel] Env check passed. Initializing infrastructure...");
+      const wdk = new WDKManager();
+      const cache = new LocalCache();
+      const poolPrivateKey = await wdk.getPoolPrivateKey();
+      const ledger = new OnChainLedger(poolPrivateKey, wdk.getProvider(), wdk);
 
-    const oracle = new CreditOracle(cache, ledger);
-    const negotiator = new LLMNegotiator();
-    const watcher = new RevenueWatcher(wdk, cache, ledger, oracle);
-    const optimizer = new YieldOptimizer(wdk, poolPrivateKey);
+      const oracle = new CreditOracle(cache, ledger);
+      const negotiator = new LLMNegotiator();
+      const watcher = new RevenueWatcher(wdk, cache, ledger, oracle);
+      const optimizer = new YieldOptimizer(wdk, poolPrivateKey);
 
-    const lendingAgent = new LendingAgent(
-      wdk, oracle, negotiator, watcher, optimizer, cache, ledger
-    );
+      const lendingAgent = new LendingAgent(
+        wdk, oracle, negotiator, watcher, optimizer, cache, ledger
+      );
 
-    await lendingAgent.init();
-    app = createDashboard(lendingAgent);
-    console.log("[Vercel] Initialization complete.");
+      console.log("[Vercel] Infrastructure ready. Initializing agent...");
+      await lendingAgent.init();
+      
+      console.log("[Vercel] Creating dashboard server...");
+      app = createDashboard(lendingAgent);
+      console.log("[Vercel] Initialization successful.");
+    }
+    
+    return app(req, res);
+  } catch (error: any) {
+    console.error("[Vercel] Handler Crash:", error.message);
+    res.status(500).json({
+      error: "Internal Server Error during initialization",
+      message: error.message,
+      stack: process.env.NODE_ENV === "development" ? error.stack : undefined
+    });
   }
-  
-  return app(req, res);
 }
