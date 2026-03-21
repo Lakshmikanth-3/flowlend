@@ -18,7 +18,8 @@ export class LocalCache {
   };
 
   constructor() {
-    this.filePath = path.join(process.cwd(), "flowlend_data.json");
+    const dataDir = process.env.DATA_DIR || process.cwd();
+    this.filePath = path.join(dataDir, "flowlend_data.json");
     this.data = this.loadData();
     console.log("[Cache] Production store initialized at " + this.filePath);
   }
